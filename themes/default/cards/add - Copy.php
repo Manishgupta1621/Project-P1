@@ -1,0 +1,396 @@
+<div id="vendorpage_one">
+<div id="vendorpage">
+<div class="table-responsive">
+		<h2 class="thin"> Add Business Card</h2>    </div>
+        <div class="container text-center"> 
+        <div class="addbusinesscard">
+	<div class="row cold_row">
+        <div class="col-md-33 arrowrightleft"></div>
+        <div class="col-md-35">
+        <div class="box activeright">
+            <div class="row">
+            <div class="col-md-50 left">
+            <img src="<?php echo SITE_THEME;?>default/assets/images/Author-icon1.png" alt="img" class="holderimg" /> John Kack </div>
+            <div class="col-md-50 right">Xit Cnstruction<img src="<?php echo SITE_THEME;?>default/assets/images/Author-icon1.png" alt="img" class="holderimg" />            </div>
+            </div>  
+            <div class="row saleconstent">
+            <div class="col-md-35"></div>
+            <div class="col-md-25 center">
+           <span> Sales</span>
+            Construction
+             <img src="<?php echo SITE_THEME;?>default/assets/images/Author-icon1.png" alt="img" class="holderimg" />
+            </div>
+            <div class="col-md-40 right">
+             <span>Here is an example note.</span>
+            <span>Here is an example note.</span>
+            </div> 
+            </div>
+             <div class="row left">
+            <div class="col-md-100">
+            <span>123-321-2312</span>
+123 Somewhere Lane, Houston, TX 12345
+            </div>
+            </div>
+        </div>
+            </div>
+        <div class="col-md-32 arrowrightright"></div>
+            </div>			<br>
+            <div class="col-md-100 col-md-offset-0 col-sm-98 col-sm-offset-2">
+  <div class="panel panel-default">
+    <div class="panel-body">
+      <form method="post" action="" id="CompanyForm" name="CompanyForm"> 
+        <div class="row">
+          <div class="col-md-100">
+            <div class="top-margin clearfix">
+          <div class="col-md-70">    
+          <div class="col-md-50 top-margin">    
+          <label class="col-md-40">First Name: <span class="text-danger">*</span></label>
+          <div class=" col-md-40">
+                <input type="text" name="company_name" value="John" class="form-control">              </div>
+        </div>
+        <div class="col-md-50 top-margin">     
+          <label class="col-md-40">Job Title: <span class="text-danger">*</span></label>
+          <div class=" col-md-40">
+                <input type="text" name="company_name" value="John" class="form-control">          </div>
+        </div>
+        <div class="col-md-50 top-margin"> 
+          <label class="col-md-40">Last Name: <span class="text-danger">*</span></label>          <div class=" col-md-40">
+                <input type="text" name="company_name" value="John" class="form-control">              </div>
+        </div>
+        <div class="col-md-50 top-margin">    
+          <label class="col-md-40">Industry: <span class="text-danger">*</span></label>
+          <div class=" col-md-40">
+                <input type="text" name="company_name" value="John" class="form-control">
+              </div>
+        </div>
+        <div class="col-md-50 top-margin">     
+          <label class="col-md-40">Nickname: <span class="text-danger">*</span></label>
+          <div class=" col-md-40">
+                <input type="text" name="company_name" value="John" class="form-control">
+              </div>
+        </div>
+        <div class="col-md-50 top-margin">     
+          <label class="col-md-40">Company: <span class="text-danger">*</span></label>
+          <div class=" col-md-40">
+                <input type="text" name="company_name" value="John" class="form-control">
+              </div>
+        </div>
+           </div>
+              
+     <div class="col-md-30">    
+              <label class="col-md-30">Background</label>
+              <div class=" col-md-70">
+                <input type="file" class="form_control_one" />
+
+              </div>
+              
+              <div class="border_boxone  col-md-100">
+              <div class="col-md-100">
+              <label class="col-md-20">Image</label>
+              <div class=" col-md-50">
+                <input type="file" class="form_control_one" />
+				</div>
+              </div>
+              <div class="col-md-100">
+              <label class="col-md-20">Section</label>
+              <div class=" col-md-50">
+                <input type="radio" class="form_control_one" />1 <input type="radio" class="form_control_one" />2 <input type="radio" class="form_control_one" />3
+				</div>
+              </div>
+              <div class=" col-md-100">
+                      <input type="hidden" name="phoneID" id="phoneID">
+                      <input type="button" id="submit_phone" class="btn btn-action" value="Save" onclick="temp_save()">
+                      <input type="button" id="cancel_phone" class="btn btn-action" value="Cancel">
+                    </div>
+              
+              
+              </div>
+              
+           </div>    
+              
+            </div>
+            <div class="top-margin clearfix address_table">
+             
+              <div class="col-md-100">
+              <label class="col-md-20 adrestopmargin">Addresses:</label>
+              <div class=" col-md-80">
+                <div id="msg">
+                  <div class=" col-md-55">
+                   123 Somewhere Lane, Houston, TX 12345 </div>
+ 				<div class="col-md-10">Corporate</div>
+                    
+                    <div class="col-md-35"><a href="#">Edit</a> <a href="#" class="col-md-offset-5" id="delphone_1">Delete</a> </div>
+                  </div>
+                </div>
+                </div>
+               
+              <div class="col-md-100">
+              <label class="col-md-20">&nbsp;</label>
+              <div class=" col-md-80">
+                <div id="msg">
+                  <div class=" col-md-55">PO Box 1234, Houston, TX 12345</div>
+ 				<div class="col-md-10">Mailing</div>
+                    
+                    <div class="col-md-35"><a href="#">Edit</a> <a href="#" class="col-md-offset-5" id="delphone_1">Delete</a> </div>
+                  </div>
+                </div>
+                </div>  
+                
+                
+                
+                <div class="row">
+                  <div class=" col-md-100 top-margin clearfix">
+                    <div class=" col-md-20"></div>
+                  </div>
+                  <div class="clearfix">&nbsp;</div>
+                  <div class=" col-md-100">
+                    <label class="col-md-20">Address:</label>
+                    <div class=" col-md-35">
+                      <input type="text" class="form-control" maxlength="3" name="area_code" id="area_code" placeholder="1234 RR120">
+                    </div>
+                  </div>
+                  <div class="clearfix">&nbsp;</div>
+                  <div class=" col-md-100 clearfix">
+
+                      <label class="col-md-20">City:</label>
+
+                    <div class=" col-md-13">
+                      <input type="text" class="form-control" maxlength="15" placeholder="Austin" name="phone_number" id="phone_number">
+                    </div>
+                     <label class="col-md-9">State:</label>
+                      <div class=" col-md-13">
+                      <select class="form-control" id="phone_type" name="phone_type">
+                        <option value="Home">Texas</option>
+                        <option value="Office">Office</option>
+                        <option value="Cell">Cell</option>
+                        <option value="Fax">Fax</option>
+                      </select>
+                    </div>
+                    
+                    
+                    
+                  </div>
+                  <div class=" col-md-100 top-margin clearfix">
+
+                      <label class="col-md-20">Address Type:</label>
+
+                    <div class=" col-md-13">
+                      <select class="form-control" id="phone_type" name="phone_type">
+                        <option value="Home">Corporate</option>
+                        <option value="Office">Office</option>
+                        <option value="Cell">Cell</option>
+                        <option value="Fax">Fax</option>
+                      </select>
+                    </div>
+                    
+                     <label class="col-md-9">Zip:</label>
+                    <div class=" col-md-13">
+                      <input type="text" class="form-control" maxlength="15" placeholder="Austin" name="phone_number" id="phone_number">
+                    </div>
+                    
+                    <input type="hidden" value="2" name="countnum" id="countnum">
+                  </div>
+                  
+                  
+                  
+                  <div class=" col-md-100 top-margin clearfix">
+                    <div class=" col-md-20">
+                      <label class="col-md-20">&nbsp;</label>
+                    </div>
+                    <div class=" col-md-35">
+                      <input type="hidden" id="phoneID" name="phoneID">
+                      <input type="button" onclick="temp_save()" value="Save" class="btn btn-action" id="submit_phone">
+                      <input type="button" value="Cancel" class="btn btn-action" id="cancel_phone">
+                    </div>
+                  </div>
+                  
+                  <div class=" col-md-100 top-margin">
+                    <label class="col-md-20">City:</label>
+                    <div class=" col-md-35">
+                      <input type="text" class="form-control" maxlength="3" name="area_code" id="area_code" placeholder="1234 RR120">
+                    </div>
+                  </div>
+                  
+                  <div class=" col-md-100 top-margin">
+                    <label class="col-md-20">State:</label>
+                    <div class=" col-md-25">
+                      <select class="form-control" id="phone_type" name="phone_type">
+                        <option value="Home">Texas</option>
+                        <option value="Office">Office</option>
+                        <option value="Cell">Cell</option>
+                        <option value="Fax">Fax</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class=" col-md-100 top-margin">
+                    <label class="col-md-20">Zip:</label>
+                    <div class=" col-md-15">
+                         <input type="text" class="form-control" maxlength="3" name="area_code" id="area_code" placeholder="78731">
+                    </div>
+                  </div>
+                  
+                </div>
+              </div>
+            </div>
+            <div class="top-margin clearfix col-md-100">
+              <label class="col-md-15 col-md-offset-5 adrestopmargin">Phone Numbers:</label>
+              <div class="  col-md-81 row">
+                <div id="address_msg">
+                  <div class=" col-md-100" id="add_1">
+                    <input type="hidden" value="1" name="address_id[1]" id="address_id1">
+                    <div class=" col-md-20 ">
+                      <input type="hidden" value="512-111-2222" name="addressline1[1]" id="addressline11">
+                     512-111-2222</div>
+                    <div class=" col-md-20 ">
+                      <input type="hidden" value="Office" name="cities[1]" id="cities1">
+                      Office</div>
+                    <div class=" col-md-10">
+                      <input type="hidden" value="Name" name="states[1]" id="states1">
+                      Name</div>
+                    <div class=" col-md-45">
+                   <div class=" col-md-40"><a onclick="edit_add(1)" href="javascript:void(0)" id="edit_1">Edit</a> <a onclick="remove_add(1)" href="javascript:void(0)" class="col-md-offset-5" id="deladdress_1">Delete</a> </div>
+                    </div>
+                  </div>
+                  <div class=" col-md-100" id="add_1">
+                    <input type="hidden" value="1" name="address_id[1]" id="address_id1">
+                    <div class=" col-md-20 ">
+                      <input type="hidden" value="512-111-2222" name="addressline1[1]" id="addressline11">
+                     512-111-2222</div>
+                    <div class=" col-md-20 ">
+                      <input type="hidden" value="Office" name="cities[1]" id="cities1">
+                      Fax</div>
+                    <div class=" col-md-10">
+                      <input type="hidden" value="Name" name="states[1]" id="states1">
+                      Name1</div>
+                    <div class=" col-md-45">
+                   <div class=" col-md-40"><a onclick="edit_add(1)" href="javascript:void(0)" id="edit_1">Edit</a> <a onclick="remove_add(1)" href="javascript:void(0)" class="col-md-offset-5" id="deladdress_1">Delete</a> </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class=" col-md-100 top-margin clearfix">
+                    <div class=" col-md-20"></div>
+                  </div>
+                  <div class=" col-md-100 clearfix">
+                    <div class=" col-md-20">
+                      <label class="col-md-20">Phone:</label>
+                    </div>
+                    <div class=" col-md-35">
+                     <div class=" col-md-35"><input type="text" placeholder="512" id="address_line1" name="address_line1" class="form-control"></div>
+                     <div class=" col-md-65"><input type="text" id="address_line1" placeholder="345-6789" name="address_line1" class="form-control"></div>
+                    </div>
+                  </div>
+                  <div class=" col-md-100 top-margin clearfix">
+                    <div class=" col-md-20">
+                      <label class="col-md-20">Type:</label>
+                    </div>
+                    <div class=" col-md-35">
+                      <select class="form-control" id="state" name="state">
+                        <option value="AK">Office</option>
+                        <option value="AL">AL</option>
+                        <option value="AR">AR</option>
+                        <option value="AZ">AZ</option>
+                        <option value="CA">CA</option>
+                        <option value="CO">CO</option>
+                        <option value="WY">WY</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class=" col-md-100 top-margin clearfix">
+                    <div class=" col-md-20">
+                      <label class="col-md-20">Name:</label>
+                    </div>
+                    <div class=" col-md-35">
+                       <input type="text" onkeyup="changeC('zip')" maxlength="12" id="zip" name="zip" class="form-control" placeholder="Name">
+                    </div>
+                  </div>
+                  
+                  
+                  <input type="hidden" value="2" name="countnumadd" id="countnumadd">
+                  <div class=" col-md-100 top-margin clearfix">
+                    <div class=" col-md-20">
+                      <label class="col-md-20">&nbsp;</label>
+                    </div>
+                    <div class=" col-md-35">
+                      <input type="hidden" id="addressID" name="addressID">
+                      <input type="button" onclick="address_save()" value="Save" class="btn btn-action" id="address_submit">
+                      <input type="button" value="Cancel" class="btn btn-action" id="cancel_address">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+              <div class="top-margin clearfix col-md-100">
+              <label class="col-md-15 col-md-offset-5 adrestopmargin">Notes:</label>
+              <div class="  col-md-81 row">
+                <div id="address_msg">
+                  <div class=" col-md-100" id="add_1">
+                    <input type="hidden" value="1" name="address_id[1]" id="address_id1">
+                    <div class=" col-md-30 ">
+                      <input type="hidden" value="512-111-2222" name="addressline1[1]" id="addressline11">
+                     Here are an example note.</div>
+                    <div class=" col-md-20 ">
+                      <input type="hidden" value="Office" name="cities[1]" id="cities1">
+                      1/15/15</div>
+                    
+                    <div class=" col-md-45">
+                   <div class=" col-md-100"><a onclick="edit_add(1)" href="javascript:void(0)" id="edit_1">Edit</a> <a onclick="remove_add(1)" href="javascript:void(0)" class="col-md-offset-5" id="deladdress_1">Delete</a> </div>
+                    </div>
+                  </div>
+                  <div class=" col-md-100" id="add_1">
+                    <input type="hidden" value="1" name="address_id[1]" id="address_id1">
+                    <div class=" col-md-30 ">
+                      <input type="hidden" value="512-111-2222" name="addressline1[1]" id="addressline11">
+                     Here are an example note.</div>
+                    <div class=" col-md-20 ">
+                      <input type="hidden" value="Office" name="cities[1]" id="cities1">
+                      1/16/15</div>
+                    
+                    <div class=" col-md-45">
+                   <div class=" col-md-100"><a onclick="edit_add(1)" href="javascript:void(0)" id="edit_1">Edit</a> <a onclick="remove_add(1)" href="javascript:void(0)" class="col-md-offset-5" id="deladdress_1">Delete</a> </div>
+                    </div>
+                   
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-md-100 top-margin">
+                   <div class="col-md-55 col-md-offset-1"><textarea id="note" name="note" class="form-control">Punch out</textarea></div>
+                  
+                  </div>
+                  
+                  
+                  
+                </div>
+              </div>
+            </div>
+          </div>
+      
+        <hr>
+        
+        <hr>
+        <div class="row">
+          <div class="col-lg-78 text-center col-sm-offset-14">
+            <input type="hidden" value="3" name="PaymentSettingId">
+            <input type="hidden" value="1" id="company_id" name="company_id">
+            <button onclick="this.CompanyForm.submit();" type="submit" class="btn btn-action">Save</button>
+            <button onclick="window.location.href='http://192.168.0.207/jobcapper/company/index'" type="button" class="btn btn-action">Cancel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+            
+            
+            <!--END-->
+            
+            <div class="row">
+          <div class="col-lg-100 text-center col-sm-offset-0">
+            
+            <button type="button" class="btn btn-action create_card">Create Card</button>
+          </div>
+        </div>
+            
+            </div>
+    </div>  </div></div>

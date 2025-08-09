@@ -1,0 +1,34 @@
+<div class="maintopbg clientsbg1">
+<div class="zspacer mobile"></div>
+<div class="ztitlesep bgblue col-md-31">
+<h2>Subscription Management</h2></div>
+<div class="clear invis"></div>
+</div>
+<div class="container text-center">
+<form name="" action="<?php echo site_url('subscriptions/checkout');?>" method="post">
+<div class="greybg"><h3 class="title">Subscription</h3>
+                       <div>
+                        <div class="top-margin clearfix ">
+                           <label class="col-md-40">Choose Subscription : <span class="text-danger">*</span></label>
+                           <div class=" col-md-40 text-left">
+						   <input type="radio" class=" " name="subscription_plan" value="10.00" checked> Business Account $10
+						    <input type="radio" class=" " name="subscription_plan" value="20.00" > Pro Account $20				   
+						   
+						   </div>
+                        </div>						
+						 <div class="top-margin clearfix ">
+                           <label class="col-md-40">Choose Payment option : <span class="text-danger">*</span></label>
+                           <div class=" col-md-40 text-left">
+						   <input type="radio" class=" " name="payoption" value="paypal"> Paypal
+						    <input type="radio" class=" " name="payoption" value="credit" checked> Paypal Credit card
+						   </div>
+                        </div>
+						 <div class="top-margin clearfix ">
+						<div class="col-lg-90 text-center col-sm-offset-3">	
+								<button class="btn btn-action" type="submit" >Submit</button>											
+						</div>
+						</div>
+                     </div>
+					 </div>
+					 </form>
+</div>	

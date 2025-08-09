@@ -1,0 +1,14 @@
+Work  on :
+Controller :
+
+cards.php
+
+
+View :
+
+card/add.php
+
+
+config :
+
+database_tables.php

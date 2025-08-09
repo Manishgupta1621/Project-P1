@@ -1,0 +1,273 @@
+<?php 
+$showSearchForm = 0;
+if(isset($_GET['submit']) && $_GET['submit']!=""){
+	$showSearchForm = true;
+}
+$showSearchFormBottom = 0;
+if(isset($_GET['submitBottom']) && $_GET['submitBottom']!=""){
+	$showSearchFormBottom = true;
+}
+?>
+		<script src="//ajax.googleapis.com/ajax/libs/jquery/1.10.2/jquery.min.js" type="text/javascript"></script>
+<script src="<?php echo SITE_THEME;?>default/assets/js/jquery.maskMoney.js" type="text/javascript"></script>
+<link rel="stylesheet" type="text/css" href="<?php echo SITE_THEME;?>default/assets/css/jquery-ui.min.css" >
+	<script type="text/javascript" src="<?php echo SITE_THEME;?>default/assets/js/jquery-ui.min.js"></script>
+		<script type="text/javascript">
+	 $(function(){
+		var showSearch = '<?php echo $showSearchForm;?>';
+		if(showSearch==1){
+			$( "#SearchFormArea" ).show();
+			$( ".advance-search" ).hide();
+		}else{
+			$( "#SearchFormArea" ).hide(); 
+		}
+		$( "#SearchFormShow, .shprc" ).click(function() {
+			$( "#SearchFormArea" ).slideToggle( "slow" );
+				$( ".advance-search" ).slideToggle("slow" );
+		});
+		$( "#SearchFormHide, .shprc,.SearchCancel" ).click(function() {
+			$( "#SearchFormArea" ).slideToggle( "slow" );	
+			if(showSearch==0){
+				$( ".advance-search" ).slideToggle("slow" );
+			}else{
+				$( ".advance-search" ).slideDown();
+			}
+		});
+		
+		//Bottom Search Form 
+		
+		var showSearchBottom = '<?php echo $showSearchFormBottom;?>';
+		if(showSearchBottom==1){
+			$( "#SearchFormAreaBottom" ).show();
+			$( ".advance-search-bottom" ).hide();
+		}else{
+			$( "#SearchFormAreaBottom" ).hide(); 
+		}
+		
+		$( "#SearchFormShowBottom" ).click(function() {
+			$( "#SearchFormAreaBottom" ).slideToggle( "slow" );
+				$( ".advance-search-bottom" ).slideToggle("slow" );
+				  $('html,body').animate({
+						scrollTop: $("#SearchFormBottom").offset().top},
+						'slow');
+		});
+		
+		$( "#SearchFormHideBottom, .shprc,.SearchCancelBottom" ).click(function() {
+			$( "#SearchFormAreaBottom" ).slideToggle( "slow" );	
+			if(showSearchBottom==0){
+				$( ".advance-search-bottom" ).slideToggle("slow" );				
+			}else{
+				$( ".advance-search-bottom" ).slideDown();
+			}
+		});
+		//End Search Bottom Form
+
+		$('.vendorname').autocomplete({
+			
+		source: function( request, response ) {
+  		$.ajax({
+  			url : '<?php echo site_url('vendor/autocomplete');?>',
+  			dataType: "json",
+  			method: 'post',
+			data: {
+			   vendorname: request.term,
+			   
+			},
+			 success: function( data ) {
+				 response( $.map( data, function( item ) {
+					 
+					return {
+						label: item.Name,
+						value: item.Name ,
+						data : item
+					}
+				}));
+			}
+  		});
+  	},
+  	autoFocus: true,	      	
+  	minLength: 0,
+		select: function( event, ui ) {
+			
+		}     	
+  });
+  
+  		
+		$('.vendornickname').autocomplete({
+			
+		source: function( request, response ) {
+  		$.ajax({
+  			url : '<?php echo site_url('vendor/autocomplete');?>',
+  			dataType: "json",
+  			method: 'post',
+			data: {
+			   vendornickname: request.term,
+			   
+			},
+			 success: function( data ) {
+				 response( $.map( data, function( item ) {
+					 
+					return {
+						label: item.NickName,
+						value: item.NickName ,
+						data : item
+					}
+				}));
+			}
+  		});
+  	},
+  	autoFocus: true,	      	
+  	minLength: 0,
+		select: function( event, ui ) {
+			
+		}     	
+  });
+  
+  
+		
+		
+		 });		 
+	function deleteItem() {
+		if (confirm("Are you sure you want to delete this vendor?")) {
+		return true;
+		}
+		return false;
+	}
+		</script>
+<div id="vendorpage">
+<div class="table-responsive">
+		<h2 class="thin">Vendor Management</h2>
+					<?php include 'searchvendorform.php' ; ?>         </div>
+        <div class="container text-center">
+		<div class="table-responsive">
+		<div><?php echo '<p class="succeess">' .$this->session->flashdata('message').'</p>'; ?></div>  	<div style="margin: 10px; width: 16%;">
+		<?php 
+			 if(check_privileges('Edit-Vendor')==true || check_privileges('Delete-Vendor')==true ){ ?> 
+				<select id="vendoraction" name="vendoraction" class="form-control vendoraction">
+				<option value="">Select Action</option>
+			 <?php 
+			 if(check_privileges('Edit-Vendor')==true){ ?> 
+				<option value="edit">Edit</option>
+			 <?php } 
+			 if(check_privileges('Delete-Vendor')==true){ ?> 
+				<option value="delete">Delete</option>
+			 <?php } ?>
+				
+			
+			</select>
+			 <?php } ?>
+		</div>
+	<div class="">
+	<table class="table table-bordered table-striped" id="vendorpagetop">
+      <thead>
+        <tr class="txtalighright">					<th></th>
+          <th><a class="jc_black_link" href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=name&sortorder='.$sortOrderName);?>" title="Click to Sort By Name" > Name  <?php if($sortOrderName=='asc' &&  $showCursorName=='on' ) { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderName=='desc' &&  $showCursorName=='on' ) {  ?><i class="fa fa-caret-up"></i> <?php } else {} ?></a></th>
+		   <th style="min-width:110px;"><a class="jc_black_link" href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=nickname&sortorder='.$sortOrderNickName);?>" title="Click to Sort By Nick Name" >Nick Name  <?php if($sortOrderNickName=='asc' &&  $showCursorNickName=='on' ) { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderNickName=='desc' &&  $showCursorNickName=='on' ) {  ?><i class="fa fa-caret-up"></i> <?php } else {} ?></a></th>
+		     <th style="min-width:150px;"><a class="jc_black_link" href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=emailaddress&sortorder='.$sortOrderEmailAddress);?>" title="Click to Sort By Email Address" >Email Address  <?php if($sortOrderEmailAddress=='asc' &&  $showCursorEmailAddress=='on' ) { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderEmailAddress=='desc' &&  $showCursorEmailAddress=='on' ) {  ?><i class="fa fa-caret-up"></i> <?php } else {} ?></a></th>
+		    <th><a class="jc_black_link" href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=category&sortorder='.$sortOrderVendorRole);?>" title="Click to Sort By Nick Name" >Category  <?php if($sortOrderVendorRole=='asc' &&  $showCursorVendorRole=='on' ) { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderVendorRole=='desc' &&  $showCursorVendorRole=='on' ) {  ?><i class="fa fa-caret-up"></i> <?php } else {} ?></a></th>
+         <th style="min-width:120px;"><a class="jc_black_link" href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=address&sortorder='.$sortOrderAddress);?>" title="Click to Sort By Address">Address <?php if($sortOrderAddress=='asc' &&  $showCursorAddress=='on') { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderAddress=='desc' &&  $showCursorAddress=='on') {  ?><i class="fa fa-caret-up"></i> <?php } ?></a></th>
+          <th> <a class="jc_black_link"href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=city&sortorder='.$sortOrderCity);?>" title="Click to Sort By City">City &nbsp;<?php if($sortOrderCity=='asc' &&  $showCursorCity=='on') { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderCity=='desc' &&  $showCursorCity=='on') { ?><i class="fa fa-caret-up"></i> <?php } ?></a></th>
+          <th><a class="jc_black_link" href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=state&sortorder='.$sortOrderState);?>" title="Click to Sort By State">State <?php if($sortOrderState=='asc' &&  $showCursorState=='on' ) { ?><i class="fa fa-sort-asc text-right"></i><?php } else if($sortOrderState=='desc' &&  $showCursorState=='on') { ?><i class="fa fa-caret-up"></i> <?php } ?></a></th>
+          <th><a class="jc_black_link" href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=zip&sortorder='.$sortOrderZip);?>" title="Click to Sort By Zip">Zip <?php if($sortOrderZip=='asc' &&  $showCursorZip=='on') { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderZip=='desc' &&  $showCursorZip=='on') { ?><i class="fa fa-caret-up"></i> <?php } ?></a></th>
+          <th><a class="jc_black_link" href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=phone&sortorder='.$sortOrderNumber);?>" title="Click to Sort By Number">Phone # <?php if($sortOrderNumber=='asc' &&  $showCursorNumber=='on' ) { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderNumber=='desc' &&  $showCursorNumber=='on') { ?><i class="fa fa-caret-up"></i> <?php } ?></a></th>
+          <th style="min-width:120px;"><a class="jc_black_link" href="<?php echo site_url('vendor-management'.$SearchPaging.'&sortfield=notes&sortorder='.$sortOrderNotes);?>" title="Click to Sort By Notes">Notes <?php if($sortOrderNotes=='asc' &&  $showCursorNotes=='on' ) { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderNotes=='desc'  &&  $showCursorNotes=='on') {?><i class="fa fa-caret-up"></i> <?php } ?></a></th>
+          <?php /*<th style="min-width:120px;">Action</th><?php */ ?>
+        </tr>
+      </thead>
+      <tbody>
+		<?php if(isset($vendorRecords) && $vendorRecords!="") {
+			foreach($vendorRecords as $record){
+		?>
+		<tr>
+		 <td scope="row"><input type="checkbox" name="ActionID" value="<?php echo $record['VendorID'] ?>" class="Actioncheckbox"></td>
+          <td scope="row"><?php echo $record['Name'];?></td>
+		  <td scope="row"><?php echo $record['NickName'];?></td>
+		  <td scope="row"><?php echo mailto($record['EmailAddress'], $record['EmailAddress']); ?></td>
+		  <td scope="row"><?php echo $record['VendorRoleName'];?></td>
+          <td class="text-success"> <?php echo $record['AddressLine1'];?></td>
+          <td class="text-success"> <?php echo $record['City'];?></td>
+          <td class="text-success">  <?php echo $record['State'];?></td>
+          <td class="text-success"> <?php echo $record['Zip'];?></td>
+          <td class="text-success"> <?php  if($record['Number']!=""){
+			  if($record['AreaCode']!=""){
+				  echo '('.$record['AreaCode'].')-';
+			  }
+			  echo $record['Number'];
+		  }?></td>
+          <td class="text-success"><?php echo $record['Note'];?></td>
+          <?php /*
+		  <td style="vertical-align: middle;" class="text-muted">
+		  <?php  if(check_privileges('Edit-Vendor')==true){ ?> 
+		  <a href="<?php echo site_url('edit-vendor');?>/<?php echo $record['VendorID']?>">Edit</a>
+		  <?php } ?>
+		  <?php  if(check_privileges('Edit-Vendor')==true){ ?> 
+		  <a href="<?php echo site_url('vendor/delete');?>/<?php echo $record['VendorID']?>" onclick="return deleteItem();">Delete</a>
+		   <?php } ?>
+		  </td> <?php */ ?>
+        </tr>
+		<?php } }else { ?>
+			<tr>
+          <td    class="text-success" colspan="11" align="center" style="text-align:center">No Records found in database </td>
+        </tr>
+		<?php } ?>
+        <tr>
+          <td    class="text-success" colspan="11" align="center" style="text-align:center"><?php echo $paginglinks;?> </td>
+        </tr>
+      </tbody>
+    </table>
+	</div>
+    <div class="add_deletepaging row">
+    <div class="add_deletestep col-md-50 text-right">
+	<div style="margin: 10px; width: 45%;">
+		<?php 
+			 if(check_privileges('Edit-Vendor')==true || check_privileges('Delete-Vendor')==true ){ ?> 
+				<select id="vendoraction" name="vendoraction" class="form-control vendoraction">
+				<option value="">Select Action</option>
+			 <?php 
+			 if(check_privileges('Edit-Vendor')==true){ ?> 
+				<option value="edit">Edit</option>
+			 <?php } 
+			 if(check_privileges('Delete-Vendor')==true){ ?> 
+				<option value="delete">Delete</option>
+			 <?php } ?>
+				
+			
+			</select>
+			 <?php } ?>
+		</div>
+  </div>  <?php  if(check_privileges('Add-Vendor')==true){ ?> 
+    <div class="add_deletestep col-md-50 text-right"><a href="<?php echo site_url('add-vendor');?>" class="btn btn-action">Add</a></div>  <?php } ?>
+    </div>
+  </div>
+	</div>
+		<?php include 'searchvendorformbottom.php' ?>
+    </div>	
+	
+	<script type="text/javascript">
+	    $('.vendoraction').on('change', function() {
+			  var action = this.value ;
+			  var count = $(".Actioncheckbox:checked").length;
+			  if(action!='' && count >0 ){
+			  		if(count > 1){
+					 	alert('You may perform action only one record at a time');
+					}else{
+						var ActionID = $( ".Actioncheckbox:checked").val();
+						if(action=='edit'){
+							location.href="<?php echo site_url('edit-vendor');?>/"+ActionID;
+
+						}else if(action=='delete'){
+							if (confirm("Are you sure you want to delete this vendor?")) {
+								location.href="<?php echo site_url('vendor/delete');?>/"+ActionID;
+							}
+							return false;
+
+						}else{
+							
+							//location.href="<?php echo site_url('add-scenario');?>/"+ActionID;
+						}
+					}
+			 }else{
+			 	alert('Please chose any one action and checked one checkbox');
+			 }
+		});
+    </script>

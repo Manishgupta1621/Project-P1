@@ -1,0 +1,194 @@
+<?php 
+$showSearchForm = 0;
+if(isset($_GET['submit']) && $_GET['submit']!=""){
+	$showSearchForm = true;
+	
+}
+?>
+<script src="<?php echo SITE_THEME;?>default/assets/js/jquery-1.10.2.js"></script>
+<script src="<?php echo SITE_THEME;?>default/assets/js/jquery-ui.js"></script>
+
+<link rel="stylesheet" href="<?php echo SITE_THEME;?>default/assets/css/jquery-ui.css">
+	<script type="text/javascript">	
+	$(document).ready(function() {
+// Datepicker Popups calender to Choose date.
+	$(function() {
+		$("#start_date").datepicker();
+		$( "#start_date" ).datepicker( "option", "dateFormat", "dd/mm/y" );
+		$("#end_date").datepicker();
+		$( "#end_date" ).datepicker( "option", "dateFormat", "dd/mm/y" );
+	});
+	$(function(){     
+			var showSearch = '<?php echo $showSearchForm;?>';
+		if(showSearch==1){
+			$( "#SearchFormArea" ).show();
+			$( ".advance-search" ).hide();
+		}else{
+			$( "#SearchFormArea" ).hide();	 
+		}
+		$( "#SearchFormShow, .shprc" ).click(function() {
+			$( "#SearchFormArea" ).slideToggle( "slow" );
+			
+				$( ".advance-search" ).slideToggle("slow" );
+						
+		});
+		$( "#SearchFormHide, .shprc" ).click(function() {
+			$( "#SearchFormArea" ).slideToggle( "slow" );			
+			if(showSearch==0){
+				$( ".advance-search" ).slideToggle("slow" );
+			}else{
+				$( ".advance-search" ).slideDown();
+			}			
+		});
+		 });
+});	
+	function deleteScenario() {
+		if (confirm("Are you sure you want to delete this Scenario?")) {
+		return true;
+		}
+		return false;
+	}
+		</script>
+		<div id="vendorpage">
+<div class="table-responsive">
+		<h2 class="thin">Scenarios Management</h2>  
+ <div class="col-md-100 advance-search">
+					<input type="button" name="SearchFormShow" id="SearchFormShow" value="Search" class="btn btn-action">
+					</div>		
+        <div class="col-md-100 col-md-offset-0 col-sm-98 col-sm-offset-2">
+					<div class="panel panel-default brdr_none_pnnel">
+						
+							
+<div id="SearchFormArea">
+<div class="panel-body">
+							<h3 class="thin text-center">Filter By: </h3>
+							<form name="JobsSearchForm" id="JobsSearchForm" action="" method="get">
+								<div class="row">
+                                <div class="col-md-70">
+                                <div class="top-margin clearfix">
+									<label class="col-md-24">Name:</label>
+									<div class=" col-md-62"><input type="text" class="form-control" name="name" id="name"  value="<?php echo $this->input->get('name');?>"></div>
+								</div>
+								<div class="top-margin clearfix">
+									<label style="" class="col-md-23">Estimated Amount:</label>
+									<div class="col-md-34">
+										<label class="col-md-30" style="font-size: 13px; text-align: right;">Between:</label>
+										<div class="col-md-68" style="padding-right: 0px;">
+										<input type="text" placeholder="$" class="form-control" name="amount_start" value="<?php echo $this->input->get('amount_start');?>">
+										</div>
+									 </div>
+									 <div class="col-md-34">
+										<label style="font-size: 13px;" class="col-md-16">End:</label>
+										<div class="col-md-68" style="padding-right: 0px;">
+										<input type="text" placeholder="$" class="form-control" name="amount_end" value="<?php echo $this->input->get('amount_end');?>">
+										</div>
+									 </div>	
+								</div>								
+                                </div>
+                                <div class="col-md-30">
+                              <div class="top-margin clearfix">
+									<label class="col-md-30">Job #:</label>
+									<div class=" col-md-70"> <input type="text" class="form-control"  name="job_no" id="job_no" value="<?php echo $this->input->get('job_no');?>"></div>
+								</div>
+                                </div>
+                             </div>
+								<div class="row">
+									<div class="col-lg-100 text-center">
+										&nbsp;
+									</div>
+								</div>
+									<div class="row">
+									<div class="col-lg-100 text-center">
+										<input type="submit" name="submit" value="Search" class="btn btn-action">
+										<input type="button" name="SearchFormHide" id="SearchFormHide" value="Cancel" class="btn btn-action">
+									</div>
+								</div>
+							</form>
+							</div>
+						</div>
+					</div>
+				</div>           
+        </div>
+        <div class="container text-center">  
+		<div class="table-responsive">
+		<div><?php echo '<p class="succeess">' .$this->session->flashdata('message').'</p>'; ?></div><div style="margin: 10px; width: 16%;">		<?php 			 if(check_privileges('Edit-Scenario')==true || check_privileges('Delete-Scenario')==true ){ ?> 				<select id="scenarioaction" name="scenarioaction" class="form-control">				<option value="">Select Action</option>			 <?php 			 if(check_privileges('Edit-Scenario')==true){ ?> 				<option value="edit">Edit</option>			 <?php } 			 if(check_privileges('Delete-Scenario')==true){ ?> 				<option value="delete">Delete</option>			 <?php } ?>										</select>			 <?php } ?>		</div>
+    <table class="table table-bordered table-striped font-table" id="vendorpagetop">
+      <thead>
+        <tr class="txtalighright">				<th></th>	
+		  <th width="3%">View </th>
+		  <th width="8%"><a class="jc_black_link" href="<?php echo site_url('scenarios/index'.$SearchPaging.'&sortfield=job&sortorder='.$sortOrderJob);?>" title="Click to Sort By Job" >Name&nbsp;<?php if($sortOrderJob=='asc' && $showCursor=='on') { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderJob=='desc' && $showCursor=='on')  { ?><i class="fa fa-caret-up"></i> <?php } else {} ?></a> 
+		  </th>
+		  <th width="5%"><a class="jc_black_link" href="<?php echo site_url('scenarios/index'.$SearchPaging.'&sortfield=jobnumber&sortorder='.$sortOrderJobNumber);?>" title="Click to Sort By Job #" >Job&nbsp;<?php if($sortOrderJobNumber=='asc' && $showCursorJobNumber=='on') { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderJobNumber=='desc' && $showCursorJobNumber=='on')  { ?><i class="fa fa-caret-up"></i> <?php } else {} ?></a>
+		  </th>          
+          <th width="22%"><a class="jc_black_link" href="<?php echo site_url('scenarios/index'.$SearchPaging.'&sortfield=estimateamt&sortorder='.$sortOrderEstimateAmount);?>" title="Click to Sort By Estimated Amount" >Estimated Amount <?php if($sortOrderEstimateAmount=='asc' && $showCursorEstimateAmount=='on') { ?><i class="fa fa-sort-asc text-right"></i><?php } elseif($sortOrderEstimateAmount=='desc' && $showCursorEstimateAmount=='on')  { ?><i class="fa fa-caret-up"></i> <?php } else {} ?></a>
+		  </th>
+          <th width="25%">Estimated Expenses   </th>
+          <th width="19%">Estimated Commissions  </th>
+           <th width="16%">Estimated Profit </th>
+        
+        </tr>
+      </thead>
+      <tbody>        
+		<?php if(isset($ScenarioRecords) && $ScenarioRecords!="") { 			
+			foreach($ScenarioRecords as $record){
+				$officeCost = 0; 
+				$GrossJobProfit = 0;
+				$ClientTotalPayment = $record['ClientPayment'];
+				$ContractAmount = $record['ContractAmount'];
+				$VendorTotalPayment = $record['VenodrTotalPayment'];
+				$SalespersonTotalPayment = $record['SalesTotalPayment'];
+				$SubContractorTotalPayment = $record['SubContractorTotalPayment'];
+				$Permit = $record['Permit'];	
+				$OverheadCost = $record['OverheadCosts'];	
+				$GrossLeadCostPercentage = $record['GrossLeadCostPercentage'];	
+				$FixedLeadCost = $record['FixedLeadCost'];
+				if($ClientTotalPayment!="0") {
+					$officeCost = ($ClientTotalPayment * ($OverheadCost + $GrossLeadCostPercentage)/100) + $FixedLeadCost;
+				}
+				$OverheadCosts = ($ClientTotalPayment * ($OverheadCost )/100) ;
+				$TotalJobExpenses =  $VendorTotalPayment + $SubContractorTotalPayment + $Permit + $officeCost;
+				if($record['CapDate']!=null) { $jobStatus =  'Capped';} else { $jobStatus =  'Open';}
+				if($ClientTotalPayment!=0) { $GrossJobProfit =  $ClientTotalPayment-$TotalJobExpenses; } 
+				$ManagementCommission = 	$GrossJobProfit * $record['ManagementFee']/100;
+				$TotalRepCommission =  	($GrossJobProfit * $record['CommissionOnProfit'] + $ClientTotalPayment * $record['CommissionOnGross'])/100;
+			
+				if($jobStatus!='Capped') { 
+					$CompanyShareJobProfit =  '0';
+				} else {
+					 $CompanyShareJobProfit =  $GrossJobProfit-($TotalRepCommission+$ManagementCommission);
+				}
+				$overHeadNprofit = $CompanyShareJobProfit+$OverheadCosts;
+				$overHeadNprofitPercentage =  ($overHeadNprofit/$ContractAmount)/100;
+				$EstCommissionBalance = $TotalRepCommission - $SalespersonTotalPayment;
+				$CommisionGross = $EstCommissionBalance/$ContractAmount;				
+						
+		?>
+		<tr> <td scope="row"><input type="checkbox" name="ActionID" value="<?php echo $record['JobBaseID'] ?>" class="Actioncheckbox"></td>
+          <td scope="row"><a href="<?php  echo site_url('jobs/viewjob/'.$record['JobBaseID']);?>">View</td>
+           <td class="text-success"><?php echo $record['Name'];?></td>
+          <td class="text-success"><?php echo $record['JobNumber'];?></td>   
+		    <td class="text-success">$<?php echo number_format($record['ContractAmount'],2);?></td>          
+          <td class="text-success">$<?php echo number_format($TotalJobExpenses,2);?></td>
+          <td class="text-success">$<?php echo number_format($TotalRepCommission,2);?></td>
+		   <td class="text-success">$<?php echo number_format($GrossJobProfit,2);?></td>   			<input type="hidden" name="scenarioID_<?php echo $record['JobBaseID'];?>" id="scenarioID_<?php echo $record['JobBaseID'];?>" value="<?php echo $record['scenarioID'];?>"><?php /*
+          <td style="vertical-align: middle;" class="text-muted"><a href="<?php echo site_url('edit-scenario/'.$record['scenarioID']);?>">Edit</a><a href="<?php echo site_url('scenarios/delete/'.$record['JobBaseID']);?>" onclick="return deleteScenario();" >Delete</a></td><?php */?>
+        </tr>
+		<?php } }else { ?>
+			<tr>
+          <td    class="text-success" colspan="8" align="center" style="text-align:center">No Records found in database </td>
+          
+        </tr>
+		<?php } ?>
+      
+        <tr>
+          <td    class="text-success" colspan="8" align="center" style="text-align:center"><?php echo $paginglinks;?> </td>          
+        </tr>
+      </tbody>
+    </table>    
+    <div class="add_deletepaging row">
+    <div class="add_deletestep col-md-60 text-right"></div>
+    <div class="add_deletestep col-md-40 text-right"><a href="<?php echo site_url('add-scenario');?>" class="btn btn-action">Add</a></div>    
+    </div>
+  </div>
+	</div>
+    </div>		<script type="text/javascript">	    $('#scenarioaction').on('change', function() {			  var action = this.value ;			  var count = $(".Actioncheckbox:checked").length;			  if(action!='' && count >0 ){			  		if(count > 1){					 	alert('You may perform action only one record at a time');					}else{						var ActionID = $( ".Actioncheckbox:checked").val();						if(action=='edit'){														var scenarioID =	$("#scenarioID_"+ActionID).val();							location.href="<?php echo site_url('edit-scenario');?>/"+scenarioID;						}else if(action=='delete'){							if (confirm("Are you sure you want to delete this people?")) {								location.href="<?php echo site_url('scenarios/delete');?>/"+ActionID;							}							return false;						}else{																											//location.href="<?php echo site_url('add-scenario');?>/"+ActionID;						}					}			 }else{			 	alert('Please chose any one action and checked one checkbox');			 }		});    </script>	

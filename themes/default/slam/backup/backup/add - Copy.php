@@ -1,0 +1,324 @@
+<div class="table-responsive">
+      <!--Add People-->
+      <div class="col-md-100 col-md-offset-0 col-sm-8 col-sm-offset-2">
+                  <form action="http://192.168.0.207/jobcapper/add-people" method="post" id="addPeople" name="addPeople">
+    <hr>
+            <div class="row">
+            <div class="col-md-100">
+               <div class="workorder col-md-30" style="margin:auto; float:none;">
+               <h3 class="title">Work Order</h3>
+               <div class="clearfix">
+                        <label class="col-md-30 col-md-offset-10">Type: </label>
+                        <div class=" col-md-40"><select onchange="show_commission(this.value);" id="people_type" name="people_type" class="form-control">
+                              <option value=""></option>
+                             <option value="1">Roof Order</option>
+							 <option value="2">Misc</option>                              
+                           </select></div>
+                     </div></div>
+                     	<hr>
+                     </div>
+                     
+                     
+	<hr>
+    <div class="title_workorder">Roof Information</div>
+                     
+               
+               <div class="col-md-100">
+                  <!--first col-->
+                  <div class="col-md-33">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">1 Story (# squares):<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">MainPitch:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><select name="state" class="form-control">
+                                                            <option value="AK">AK</option>
+                                                         
+                                                         </select></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">MainPitch:</label>
+                        <div class=" col-md-40"><select name="state" class="form-control">
+                                                            <option value="AK">AK</option>
+                                                            
+                                                         </select></div>
+                     </div>
+                  </div>
+                  <!--end first col-->
+                  <!--second col-->
+                  <div class="col-md-33">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">2 Story (# squares):<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10"># squares:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="lastname" name="lastname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10"># squares:</label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="emailaddress" name="emailaddress"></div>
+                     </div>
+                     
+                     
+                  </div>
+                  <!--end second col-->
+                  <div class="col-md-33">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">3 Story (# squares):<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     
+                  </div>
+               </div>
+               
+               
+                  <div class="title_workorder">Roof Removal</div>
+                  <div class="col-md-100 top-margin">
+          <label class="col-md-15 text-left">Removal Existing Roof?*<span class="text-danger">*</span></label>
+          <div class=" col-md-75">
+			
+			<label><input type="radio" value="1" class="zbigcheckbox" name="role_id[]">Yes</label>
+            <label><input type="radio" value="2" class="zbigcheckbox" name="role_id[]">No</label>
+              </div>
+        </div>
+               <div class="col-md-100">
+               
+               
+                  <!--first col-->
+                  <div class="col-md-33">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">1 Layer (# squares):<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     
+                     
+                  </div>
+                  <!--end first col-->
+                  <!--second col-->
+                  <div class="col-md-33">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">2 Layer (# squares):<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     
+                     
+                  </div>
+                  <!--end second col-->
+                  <div class="col-md-33">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">3 Layer (# squares):<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     
+                     
+                  </div>
+               </div>
+               
+                 <div class="title_workorder">Roof Materials</div>
+               
+               
+               <div class="col-md-100">
+               
+               
+                  <!--first col-->
+                  <div class="col-md-33">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Roof Brans:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Roof Type:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Roof (# Squares):<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Starter (# Feet):<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Ridge (# Feet):<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Felt Type:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Roll Roofing #Rolls:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Torch MB #Rolls:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Self Adhering Base #Rolls:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     
+                     
+                     
+                     
+                  </div>
+                  <!--end first col-->
+                  <!--second col-->
+                  <div class="col-md-33">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Other Brand:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Specific Type:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Color:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Type:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Type:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10"># Rolls:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Color:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Color:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">SA Rolls:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     
+                     
+                  </div>
+                  <!--end second col-->
+                  <div class="col-md-33">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10"><span class="text-danger"></span></label>
+                        <div class=" col-md-40"><br /><br /></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Other Type:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10"><span class="text-danger"></span></label>
+                        <div class=" col-md-40"><br /><br /></div>
+                     </div>
+                     
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Color:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Color:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Ice & Water Rolls:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                     
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10"><span class="text-danger"></span></label>
+                        <div class=" col-md-40"><br /><br /><br /></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10"><span class="text-danger"></span></label>
+                        <div class=" col-md-40"></div>
+                     </div>
+                     <div class="top-margin clearfix">
+                        <label class="col-md-30 col-md-offset-10">Color:<span class="text-danger">*</span></label>
+                        <div class=" col-md-40"><input type="text" value="" class="form-control" maxlength="100" id="firstname" name="firstname"></div>
+                     </div>
+                 </div>
+               </div>
+               
+
+               
+               <div class="col-md-100 top-margin">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-16 col-md-offset-10"><span class="text-danger"></span></label>
+                        <div class="col-md-30" style="text-align:right;">Here is an example note:</div>
+                        <div class="col-md-10 col-md-offset-5">1/15/15</div>
+                        <div class="col-md-20"><a href="#">Edit</a>   <a href="#">Delete</a></div>
+                        
+                     </div>
+                      </div>
+                      <div class="col-md-100">
+                     <div class="top-margin clearfix">
+                        <label class="col-md-16 col-md-offset-10"><span class="text-danger"></span></label>
+                        <div class="col-md-30" style="text-align:right;">Here is an example note:</div>
+                        <div class="col-md-10 col-md-offset-5">1/15/15</div>
+                        <div class="col-md-20"><a href="#">Edit</a>   <a href="#">Delete</a></div>
+                        
+                     </div>
+                      </div>
+                     
+                     
+                     
+                     
+                     
+                     
+                     <div class="top-margin clearfix col-md-80">		
+                     <label class="col-md-30 col-md-offset-4">Notes:<span class="text-danger">*</span></label>                                    
+                     <div class=" col-md-60">
+                     <div class=" col-md-70"><textarea id="note" name="note" class="form-control"></textarea></div>
+                     <div class="row">
+                     <div class=" col-md-90 clearfix">
+                     <div class="col-md-20"><label class="col-md-20">&nbsp;</label></div>
+                     <div class=" col-md-57 text-right">
+                     <input type="button" onclick="temp_save()" value="Save" class="btn btn-action" id="submit_note">&nbsp; &nbsp;<input type="button" value="Cancel" class="btn btn-action" id="cancel_note"></div></div></div></div></div>
+                     
+                     
+                     <div class="top-margin clearfix col-md-80">		
+                     <label class="col-md-30 col-md-offset-4">Delivery Instructions:<span class="text-danger">*</span></label>                                    
+                     <div class=" col-md-60">
+                     <div class=" col-md-70"><textarea id="note" name="note" class="form-control"></textarea></div>
+                     <div class="row">
+                     <div class=" col-md-90 clearfix">
+                     <div class="col-md-20"><label class="col-md-20">&nbsp;</label></div>
+                     <div class=" col-md-57 text-center">
+                     
+                     <div class="centercircle">1</div> <div class="centercircle colora">2</div>
+                     &nbsp; &nbsp;</div></div></div></div></div>
+                     
+                     
+               
+               
+               
+               
+               
+               
+               
+               
+               
+            </div>
+                        
+            <hr>
+            <div class="clearfix rowsep">&nbsp;</div>
+            <div class="row">
+               <div class="col-lg-100 text-center">
+                  <button onclick="window.location.href='<?php echo site_url('slam/workorder');?>'" type="button" class="btn smallbtn marleft blackbtn btn-action">Next</button>
+               </div>
+         
+         </div></form>
+      </div>
+   </div>

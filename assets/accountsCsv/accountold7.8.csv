@@ -1,0 +1,53 @@
+Type;Category;Name;Number
+Asset;Cash;Cash;10001.000001
+Asset;Accounts Receivable;Accounts Receivable;10002.000001
+Asset;Inventory;Inventory;10003.000001
+Asset;Undeposited Funds;Undeposited Funds;10004.000001
+Asset;Bank;Roofing;10005.000001
+Asset;Fixed Asset;Real Estate;10007.000001
+Asset;Other;New Computer;10008.000001
+Liability;Accounts Payable;Accounts Payable;20001.000001
+Liability;Accounts Payable;Higginbothams;20002.000001
+Liability;Accounts Payable;Southern Shingles;20003.000001
+Liability;Credit Card;Master Card;20004.000001
+Liability;Credit Card;American Express;20005.000001
+Liability;Long Term Liability;Office Real Estate;20006.000001
+Liability;Long Term Liability;Bank Pymt Dump Tr.;20007.000001
+Liability;Other Current Liab.;Rent;20008.000001
+Liability;Other Current Liab.;Utilities;20009.000001
+Liability;Invoices;Invoices;20010.000001
+Capital;Capital;Owner 1;30001.000001
+Capital;Capital;Owner 2;30002.000001
+Capital;Capital;Owner 3;30003.000001
+Income;Income;Customer Payment;40001.000001
+Income;Income;Other Income;40002.000001
+COGS;COGS;Materials;50001.000001
+COGS;COGS;Sub Payments;50002.000001
+COGS;COGS;Disposal Fees;50003.000001
+COGS;COGS;Permits & Fees;50004.000001
+COGS;COGS;Miscellaneous;50005.000001
+COGS;COGS;Equipment Rental;50006.000001
+Expenses;Expenses;Office Rent;60001.000001
+Expenses;Expenses;Meals/Entertainment;60002.000001
+Expenses;Expenses;Advertising;60003.000001
+Expenses;Expenses;Legal Fees;60004.000001
+Expenses;Expenses;Accounting;60005.000001
+Expenses;Expenses;Repairs/Maintances;60006.000001
+Expenses;Expenses;Fuel;60007.000001
+Expenses;Expenses;Office Equipment;60008.000001
+Expenses;Expenses;Vehicle Leases;60009.000001
+Expenses;Expenses;Materials and Supplies;60010.000001
+Expenses;Expenses;Airfares;60011.000001
+Expenses;Expenses;Lodging;60012.000001
+Expenses;Expenses;Consultant Fees;60013.000001
+Expenses;Expenses;Contract Labor;60014.000001
+Expenses;Expenses;Telephone & Fax;60015.000001
+Expenses;Expenses;Utilities;60016.000001
+Expenses;Expenses;Equipment Rental;60017.000001
+Expenses;Expenses;Wages;60018.000001
+Expenses;Expenses;Computer and Software related;60019.000001
+Expenses;Expenses;Security;60020.000001
+Expenses;Expenses;Disposal Fees;60021.000001
+Expenses;Expenses;Miscellaneous Expenses;60022.000001
+Expenses;Expenses;Bank Fees;60023.000001
+Expenses;Expenses;Permits and Fees;60024.000001

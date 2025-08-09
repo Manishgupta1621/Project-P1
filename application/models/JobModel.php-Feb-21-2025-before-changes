@@ -1,0 +1,8204 @@
+<?php 
+
+//CompanyRoleID
+
+if ( ! defined('BASEPATH')) exit('No direct script access allowed');
+
+class JobModel extends CI_Model {
+
+	function MyModel(){
+
+		parent::__construct();
+
+	}
+
+
+
+	/**
+
+	* Function Name - searchJob()
+
+	* Function Description  -   search Job for Auto Complete
+
+	*/
+
+
+
+		public function searchJob($postData = '',$offset = '0',$num = ''){
+
+		$UserCompanyRoleList = $this->getPersonRoleList();
+
+		$this->db->select("jobbase.Name,job.JobNumber,job.ID as JOBID",false);
+
+		$this->db->from(TABLE_JOB_BASE. ' as jobbase');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID', 'left');
+
+		$this->db->join(TABLE_SCENARIO.' AS scenario', 'scenario.JobID = job.ID  ', 'left');		
+
+		$whereSearch = "jobbase.DeletedBy is NULL and  scenario.JobID  is NULL  ";
+
+		$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."' ";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+
+
+				//pr($this->session->userdata);die;
+
+
+
+			if($this->session->userdata('UserRoleID')==USER_ROLE_PROFESSIONAL_USER) {
+
+				$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."' ";
+
+
+
+			}else {
+
+
+
+				if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+					$SearhRoleJob =  '';
+
+					$i = 1;
+
+					foreach($UserCompanyRoleList as $roleList){
+
+						if($i!=1){
+
+							$SearhRoleJob.= ' OR ';
+
+
+
+						}						
+
+						if($roleList['CompanyRoleID'] == COMPANY_ROLE_OWNER){
+
+
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SALEPERSON){
+
+
+
+							$SearhRoleJob.= "  ( job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' )";
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_MANAGER){
+
+
+
+							/*$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )";*/
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  
+
+								(
+
+									(job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )
+
+									OR
+
+									(job_assignment.PersonID IN ((select EmployeeID from manager_relationship Where ManagerID = '".$roleList['PersonID']."' and RoleID = '".COMPANY_ROLE_SALEPERSON."'))
+
+									)
+
+								)
+
+							)";
+
+
+
+						}elseif($roleList['CompanyRoleID'] ==COMPANY_ROLE_INSURANCEADJUSTER){
+
+
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."' )";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SUBCONTRACTOR){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SUBCONTRACTOR."' )";
+
+						}else {
+
+
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+
+
+						}
+
+					$i++;	
+
+					}
+
+					if($SearhRoleJob!=""){
+
+						$SearhRoleJob = 'and ( '.$SearhRoleJob.' )';
+
+					}
+
+					
+
+					$whereSearch.=$SearhRoleJob;	
+
+					//pr($UserCompanyRoleList);die;
+
+				}
+
+
+
+
+
+			}
+
+
+
+
+
+		}
+
+
+
+		if(isset($postData['Name']) && $postData['Name']!="") {	
+
+
+
+			$whereSearch.= " and jobbase.Name like '%".cleanStr($postData['Name'])."%'";	
+
+
+
+		}
+
+
+
+		if(isset($postData['JobNumber']) && $postData['JobNumber']!="") {	
+
+
+
+			$whereSearch.= " and job.JobNumber like '%".$postData['JobNumber']."%'";	
+
+
+
+		}
+
+		if(isset($postData['JoBID']) && $postData['JoBID']!="") {	
+
+
+
+			$whereSearch.= " and job.ID = '".$postData['JoBID']."'";	
+
+
+
+		}
+
+		$this->db->where($whereSearch);
+
+
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}
+
+
+
+	//	$this->db->group_by('person.ID');
+
+
+
+		if($num != NULL || $offset != NULL){
+
+
+
+			$this->db->limit($num, $offset);
+
+
+
+		}	
+
+
+
+		$query = $this->db->get();
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+
+
+
+
+
+
+	
+
+	/**
+
+	* Function Name - getJobs()
+
+	* Function Description  -   Get All Jobs Details With Searching and Sorting
+
+	*/
+
+	public function getJobs($offset = '',$num = '', $order_by = '',$postData = null,$UserCompanyRoleList = null){
+
+		
+
+	/*Code for Scenario Table scenario.JobID as scenarioJobID,scenario.JobBaseID as scenarioJobBaseID,*/
+
+		$this->load->model('paymentmodel', 'PaymentModel');
+
+		$IncomeAccount=$this->getAccountInfoWithNameCat('Customer Payment','Name');
+
+		//$IncomeAccount = $this->getAccountInfoWithNameCat('Accounts Receivable','Name');
+
+		$this->db->select("job.ID,jobbase.Name,job.JobAddress,job.JobLabel,job_address.Zip,job_address.Lat,job_address.Lng,job_address.City,job_address.State,job_address.AddressLine1,job_address.AddressLine2,job.JobPreset,
+
+		(SELECT sum(Amount) FROM ".TABLE_PAYMENT." as p RIGHT JOIN job_base as j ON p.JobBaseEntityID=j.EntityID WHERE p.DeletedBy is NULL AND job.JobBaseID=j.ID AND p.Credit='".$IncomeAccount."' AND p.EntityType='CLT' ) As ClientPayment,
+
+		(SELECT count(PersonID) FROM ".TABLE_JOB_ASSIGNMENT." as ja inner join ".TABLE_PERSON." as ja_person on ja_person.ID = ja.PersonID and ja_person.DeletedBy IS NULL  WHERE ja.JobID = job.ID AND ja.RoleID = '".COMPANY_ROLE_SALEPERSON."') As SalesPersonCount,jobbase.PaymentSettingsID,jobbase.ContractAmount,jobbase.CreatedAt,
+
+		jobbase.EntityID,jobbase.Name as JobbaseName,job.JobNumber,job.ID as JoBID,
+
+		job.JobBaseID,job.CompanyID,job.ClaimNumber,
+
+		job.ClientID,job.JobStatus_ID,job.CapDate,
+
+		
+
+		job_note.Note,count(job_note.Note) as jobTotalNote,
+
+		CONCAT(job_assign_salesperson.FirstName, ' ', job_assign_salesperson.LastName) AS SalePersonName,
+
+		job_assign_salesperson.ID as SalePersonID,
+
+		CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,
+
+		GROUP_CONCAT(job_assign_salesperson.FirstName, ' ', job_assign_salesperson.LastName SEPARATOR ',') as AssignedSalePersonName
+
+
+
+		",false);
+
+
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID and job_assignment.RoleID = '.COMPANY_ROLE_SALEPERSON.'', 'left');
+
+		$this->db->join(TABLE_PERSON.' AS job_assign_salesperson', 'job_assignment.PersonID = job_assign_salesperson.ID  and job_assignment.RoleID = '.COMPANY_ROLE_SALEPERSON.' and job_assignment.JobID = job.ID and job_assign_salesperson.DeletedBy IS NULL ', 'left');	
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+		$this->db->join(TABLE_ADDRESS.' AS job_address', 'job_address.ID = job.JobAddress', 'left');
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'job.CompanyID = company.ID', 'inner');
+
+		/*Code for Scenario Table$this->db->join(TABLE_SCENARIO.' AS scenario', 'scenario.JobID = job.ID  ', 'left');*/
+
+		$this->db->join(TABLE_INSURANCE_ADJUSTER.' as insuranceadjuster', 'job.InsuranceAdjusterID = insuranceadjuster.ID', 'left');
+
+		$this->db->join(TABLE_INSURANCE_COMPANY.' as insurancecompany', 'insuranceadjuster.InsuranceCompanyID = insurancecompany.CompanyID', 'left');
+
+		$this->db->join(TABLE_JOB_NOTE.' AS job_note', 'job_note.JobID = job.ID and job_note.DeletedBy is NULL  ', 'left');
+
+		$this->db->join(TABLE_JOB_STATUS.' AS job_status', 'job_status.ID = job.JobStatus_ID ', 'left');
+
+		$whereSearch = "jobbase.DeletedBy is NULL  ";
+
+		$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+		/*Code for Scenario Table and  scenario.JobID  is NULL*/
+
+		$activeJobListStatus = $this->config->item('activeJobListStatus');
+
+		$activeJobStatusID = '';
+
+		foreach($activeJobListStatus as $key=>$value){
+
+			$activeJobStatusID.=$value.',';
+
+		}
+
+		$activeQuery = true;
+
+		
+
+		$activeJobStatusID = rtrim($activeJobStatusID,',');
+
+		
+
+		
+
+		
+
+		if(isset($postData['showleads']) && $postData['showleads']=="on") {
+
+			$whereSearch.= " and  job.JobStatus_ID = '".JOB_STATUS_LEAD."'";
+
+			$activeQuery = false;
+
+		}else {	
+
+			/*$whereSearch.= " and  job.JobStatus_ID !='".JOB_STATUS_LEAD."'";
+
+			$whereSearch.= " and  job.JobStatus_ID  IN (".$activeJobStatusID.")";	*/	
+
+		}
+
+
+
+
+
+		if(isset($postData['search_all_jobs']) && $postData['search_all_jobs']=="on") {
+
+
+
+			$activeQuery = false;
+
+		}
+
+
+
+		if(isset($postData['showalljob']) && $postData['showalljob']=="on") {
+
+			$activeQuery = false;
+
+		}
+
+		if(isset($postData['showactives']) && $postData['showactives']=="on") {
+
+			$whereSearch.= " and job.JobStatus_ID  IN (".$activeJobStatusID.")";
+
+		}
+
+		if(isset($postData['CompanyID']) && $postData['CompanyID']!="") {
+
+			$whereSearch.= " and job.CompanyID = '".$postData['CompanyID']."'";
+
+		}
+
+		if(isset($postData['keyword']) && $postData['keyword']!="") {
+
+			$whereSearch.= " and client.FirstName like  '%".$postData['keyword']."%'";
+
+		}
+
+		if(isset($postData['job_number']) && $postData['job_number']!="") {
+
+			$whereSearch.= " and job.JobNumber =  '".$postData['job_number']."'";
+
+		}
+
+		//pr($postData);
+
+		if(isset($postData['client_name']) && $postData['client_name']!="") {
+
+			$whereSearch.= " and CONCAT(client.FirstName, ' ', client.LastName) like  '%".$postData['client_name']."%' ";
+
+		}
+
+		if(isset($postData['repname']) && $postData['repname']!="") {
+
+			$whereSearch.= " and CONCAT(job_assign_salesperson.FirstName, ' ', job_assign_salesperson.LastName) like  '%".$postData['repname']."%' ";
+
+		}
+
+		/* if((isset($postData['contract_amt_min']) && $postData['contract_amt_min']!="") || (isset($postData['contract_amt_max']) && $postData['contract_amt_max']!="")) {
+
+			$whereSearch.= " and jobbase.ContractAmount between '".$postData['contract_amt_min']."' and '".$postData['contract_amt_max']."' ";
+
+		} */
+
+		if(isset($postData['contract_amt_min']) && $postData['contract_amt_min']!="") {
+
+			$whereSearch.= " and jobbase.ContractAmount >= '".$postData['contract_amt_min']."' ";
+
+		}
+
+		if(isset($postData['contract_amt_max']) && $postData['contract_amt_max']!="") {
+
+			$whereSearch.= " and jobbase.ContractAmount <= '".$postData['contract_amt_max']."' ";
+
+		}
+
+		
+
+		if(isset($postData['SSstart_date']) && $postData['SSstart_date']!="") {
+
+			$whereSearch.= " and jobbase.StartDate >= '".date($this->config->item('sitedatedbrev'),strtotime($postData['SSstart_date']))."' ";
+
+		}
+
+		if(isset($postData['SSend_date']) && $postData['SSend_date']!="") {
+
+			$whereSearch.= " and jobbase.StartDate <= '".date($this->config->item('sitedatedbrev'),strtotime($postData['SSend_date']))."' ";
+
+		}
+
+		
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			if($this->session->userdata('UserRoleID')==USER_ROLE_PROFESSIONAL_USER) {
+
+				$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+			}else {							
+
+				if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+					$SearhRoleJob =  '';
+
+					$i = 1;
+
+					foreach($UserCompanyRoleList as $roleList){
+
+						if($i!=1){
+
+							$SearhRoleJob.= ' OR ';
+
+						}						
+
+						if($roleList['CompanyPersonRole'] == COMPANY_ROLE_OWNER || $roleList['CompanyPersonRole'] == COMPANY_ROLE_GENERAL_MANAGER || $roleList['CompanyPersonRole'] == COMPANY_ROLE_ACCOUNTANT ){
+
+						
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+						}elseif($roleList['CompanyPersonRole'] == COMPANY_ROLE_SALEPERSON){
+
+							$SearhRoleJob.= "  ( job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' )";
+
+						}elseif($roleList['CompanyPersonRole'] == COMPANY_ROLE_MANAGER){
+
+						
+
+						
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  
+
+								(
+
+									(job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )
+
+									OR
+
+									(job_assignment.PersonID IN ((select EmployeeID from manager_relationship Where ManagerID = '".$roleList['PersonID']."' and RoleID = '".COMPANY_ROLE_SALEPERSON."'))
+
+									)
+
+								)
+
+							)";
+
+
+
+							
+
+
+
+
+
+						}elseif($roleList['CompanyPersonRole'] == COMPANY_ROLE_INSURANCEADJUSTER){
+
+
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."' )";
+
+
+
+						}elseif($roleList['CompanyPersonRole'] == COMPANY_ROLE_SUBCONTRACTOR){
+
+
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SUBCONTRACTOR."' )";
+
+
+
+
+
+						}else {
+
+
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+
+
+						}
+
+					$i++;	
+
+					}
+
+					if($SearhRoleJob!=""){
+
+						$SearhRoleJob = 'and ( '.$SearhRoleJob.' )';
+
+					}
+
+					
+
+					$whereSearch.=$SearhRoleJob;	
+
+					//pr($UserCompanyRoleList);die;
+
+				}			
+
+			}
+
+
+
+
+
+		}
+
+		
+
+		if(isset($postData['ByPassActive']) && $postData['ByPassActive']=="yes"){
+
+		$activeQuery = false;
+
+		}
+
+
+
+		if(isset($postData['client']) && $postData['client']!="") {	
+
+
+
+				$whereSearch.=  " and job.ClientID = '".$postData['client']."'";
+
+
+
+				$activeQuery = false;			
+
+
+
+		}
+
+
+
+		if(isset($postData['showcappeds']) && $postData['showcappeds']=="on") {
+
+
+
+			$whereSearch.= " and  job.JobStatus_ID = '".JOB_STATUS_CAPPED."'";
+
+
+
+			$activeQuery = false;	
+
+		}
+
+
+
+
+
+
+
+		if(isset($postData['job_status']) && $postData['job_status']!="" && $postData['job_status']!="Filter Job Status") {
+
+			$whereSearch.= " and  job.JobStatus_ID = '".$postData['job_status']."'";
+
+			$activeQuery = false;
+
+		}
+
+		
+
+		
+
+		if(isset($postData['job_status_modal']) && $postData['job_status_modal']!="") {
+
+		
+
+			if(isset($_GET["job_status_modal"]) && $_GET["job_status_modal"]!='all_status'){
+
+			$whereSearch.= " and  job.JobStatus_ID = '".$postData['job_status_modal']."'";
+
+			}
+
+			$activeQuery = false; 
+
+			
+
+			
+
+		}
+
+
+
+
+
+
+
+		if(isset($postData['job_status_advance']) && $postData['job_status_advance']!="" && $postData['job_status_advance']!="Filter Job Status") {
+
+
+
+			$whereSearch.= " and  job.JobStatus_ID = '".$postData['job_status_advance']."'";
+
+			$activeQuery = false;
+
+
+
+		}
+
+
+
+		if(isset($postData['manager']) && $postData['manager']!="") {			
+
+			/*$whereSearch.= " and job_assignment.PersonID = '".$postData['manager']."' and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."'";*/
+
+			$searchMangerIds = '0,';
+
+			foreach($postData['manager'] as $rep){
+
+				if($rep!=""){
+
+					$searchMangerIds.=$rep.",";					
+
+				}				
+
+			}
+
+			$searchMangerIds = rtrim($searchMangerIds,",");	
+
+			$whereSearch.= " and job_assignment.PersonID IN (".$searchMangerIds.") and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."'";			
+
+			$activeQuery = false;			
+
+
+
+		}
+
+
+
+		if(isset($postData['sales_person']) && $postData['sales_person']!="") {			
+
+			$searchRepIds = '0,';
+
+			foreach($postData['sales_person'] as $rep){
+
+				if($rep!=""){
+
+					$searchRepIds.=$rep.",";					
+
+				}				
+
+			}
+
+			$searchRepIds = rtrim($searchRepIds,",");			
+
+
+
+			/*$whereSearch.= " and job_assignment.PersonID = '".$postData['sales_person']."' and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."'";*/
+
+			$whereSearch.= " and job_assignment.PersonID IN (".$searchRepIds.") and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."'";			
+
+
+
+			$activeQuery = false;
+
+
+
+	
+
+
+
+		}
+
+		if(isset($postData['claim']) && $postData['claim']!="") {	
+
+
+
+			$whereSearch.= " and job.ClaimNumber = '".$postData['claim']."'";
+
+
+
+			$activeQuery = false;		
+
+
+
+		}
+
+
+
+		 if(isset($postData['adjustor']) && $postData['adjustor']!="") {			 
+
+
+
+			
+
+
+
+			/*$whereSearch.= " and job_assignment.PersonID = '".$postData['manager']."' and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."'";*/
+
+			$searchInsAdjustorIds = '0,';
+
+			foreach($postData['adjustor'] as $rec){
+
+				if($rec!=""){
+
+					$searchInsAdjustorIds.=$rec.",";					
+
+				}				
+
+			}
+
+			$searchInsAdjustorIds = rtrim($searchInsAdjustorIds,",");	
+
+			$whereSearch.= " and job_assignment.PersonID IN (".$searchInsAdjustorIds.") and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."'";			
+
+			
+
+
+
+			$activeQuery = false;	
+
+
+
+		}
+
+		if(isset($postData['job_no']) && $postData['job_no']!="") {	
+
+
+
+			$whereSearch.= " and job.JobNumber like '%".$postData['job_no']."%'";
+
+
+
+			$activeQuery = false;		
+
+
+
+		}
+
+		if(isset($postData['job_address_line']) && $postData['job_address_line']!="") {	
+
+
+
+			$whereSearch.= " and (job_address.AddressLine1 like '%".$postData['job_address_line']."%' or job_address.AddressLine2 like '%".$postData['job_address_line']."%' or job.JobLabel like '%".$postData['job_address_line']."%'  )";
+
+
+
+
+
+			$activeQuery = false;
+
+
+
+		}
+
+
+
+
+
+		if(isset($postData['job_state']) && $postData['job_state']!="") {
+
+
+
+			$whereSearch.= " and (job_address.State like '%".$postData['job_state']."%'  or job.JobLabel like '%".$postData['job_state']."%'  )";
+
+
+
+			$activeQuery = false;
+
+
+
+		}
+
+
+
+
+
+		if(isset($postData['job_zip']) && $postData['job_zip']!="") {		
+
+
+
+			$whereSearch.= " and (job_address.Zip like '%".$postData['job_zip']."%'  or job.JobLabel like '%".$postData['job_zip']."%'  )";
+
+
+
+			$activeQuery = false;
+
+
+
+		}
+
+
+
+		if(isset($postData['job_city']) && $postData['job_city']!="") {
+
+
+
+				$whereSearch.= " and (job_address.City like '%".$postData['job_city']."%'  or job.JobLabel like '%".$postData['job_city']."%'  )";
+
+
+
+			$activeQuery = false;
+
+
+
+		}
+
+
+
+
+
+		if(isset($postData['ins_company']) && $postData['ins_company']!="") {	
+
+
+
+			$whereSearch.= " and insurancecompany.Name like '%".$postData['ins_company']."%'";
+
+
+
+			$activeQuery = false;		
+
+
+
+		}
+
+
+
+
+
+		if((isset($postData['start_date']) && $postData['start_date']!="") && (isset($postData['end_date']) && $postData['end_date']!="") )   {
+
+		//echo $postData['start_date'];
+
+		$start_date_format = DateTime::createFromFormat($this->config->item('sitedatedbslash'), $postData['start_date']);
+
+
+
+		$postData['start_date'] = $start_date_format->format($this->config->item('sitedatedbrev'));
+
+
+
+		$end_date_format = DateTime::createFromFormat($this->config->item('sitedatedbslash'), $postData['end_date']);
+
+
+
+		$postData['end_date'] = $end_date_format->format($this->config->item('sitedatedbrev'));		
+
+
+
+			$whereSearch.= " and jobbase.CreatedAt between  '".date($this->config->item('sitedatedbrev'),strtotime($postData['start_date']))."' and '".date($this->config->item('sitedatedbrev'),strtotime($postData['end_date']))."'";
+
+
+
+			$activeQuery = false;	
+
+
+
+	
+
+
+
+		}
+
+
+
+		if(isset($postData['notes']) && $postData['notes']!="") {	
+
+
+
+			$whereSearch.=  " and job_note.Note like '%".$postData['notes']."%'";
+
+
+
+			$activeQuery = false;
+
+
+
+		}
+
+
+
+
+
+
+
+		if(isset($postData['client_first_name']) && $postData['client_first_name']!="") {
+
+
+
+			$whereSearch.=  " and client.FirstName like '%".$postData['client_first_name']."%' and client.DeletedBy is NULL";
+
+
+
+			$activeQuery = false;
+
+
+
+		}
+
+
+
+
+
+
+
+		if(isset($postData['client_last_name']) && $postData['client_last_name']!="") {	
+
+
+
+			$whereSearch.=  " and client.LastName like '%".$postData['client_last_name']."%' and  client.DeletedBy is NULL";
+
+
+
+			$activeQuery = false;
+
+
+
+
+
+		}
+
+
+
+		if(isset($postData['client_job']) && $postData['client_job']!="") {
+
+
+
+			$whereSearch.=  " and ( (client.FirstName like '%".addslashes($postData['client_job'])."%') OR  (client.LastName like '%".addslashes($postData['client_job'])."%') OR (job.JobNumber like '%".addslashes($postData['client_job'])."%') OR (job.JobPreset like '%".addslashes($postData['client_job'])."%') OR  (CONCAT( job.JobPreset,  '-', job.JobNumber ) LIKE  '%".addslashes($postData['client_job'])."%') OR  (CONCAT( client.FirstName,' ', client.LastName ) LIKE  '%".addslashes($postData['client_job'])."%') ) and  client.DeletedBy is NULL";
+
+
+
+			$activeQuery = false;
+
+
+
+		}				
+
+
+
+		if(isset($postData['job_number']) && $postData['job_number']!="") {
+
+
+
+			$whereSearch.= " and job.JobNumber like '%".$postData['job_number']."%'";
+
+
+
+			$activeQuery = false;	 
+
+
+
+
+
+		}
+
+		
+
+		
+
+		if((isset($postData['amount_start']) && $postData['amount_start']!="" && $postData['amount_end']==""))   {
+
+
+
+			$whereSearch.= " and jobbase.ContractAmount >=  '".$postData['amount_start']."'";
+
+
+
+		}
+
+		
+
+		if((isset($postData['amount_start']) && $postData['amount_start']!="") && (isset($postData['amount_end']) && $postData['amount_end']!="") )   {
+
+
+
+			$whereSearch.= " and jobbase.ContractAmount between  '".$postData['amount_start']."' and '".$postData['amount_end']."'";
+
+
+
+		}
+
+		
+
+		
+
+		if((isset($postData['search_job_status']) && $postData['search_job_status']!=""))
+
+		{
+
+			$whereSearch.= " and  job.JobStatus_ID  IN (".$postData['search_job_status'].")";
+
+			$activeQuery = false;	 
+
+		}
+
+			
+
+		if($activeQuery == true){
+
+
+
+			$whereSearch.= " and  job.JobStatus_ID  IN (".$activeJobStatusID.")";
+
+
+
+		}
+
+		if($this->input->get('routeJObId')){
+
+			$whereSearch.=" and job.ID  IN (".$this->input->get('routeJObId').")";
+
+		}
+
+		
+
+		if($this->input->get('search-keyword')){
+
+			$whereSearch.=" and (client.FirstName like '%".$this->input->get('search-keyword')."%' and client.DeletedBy is NULL and client.CompanyID = '".$this->session->userdata('CompanyID')."') OR (client.LastName like '%".$this->input->get('search-keyword')."%' and client.DeletedBy is NULL and client.CompanyID = '".$this->session->userdata('CompanyID')."' ) OR (job.JobNumber like '%".$this->input->get('search-keyword')."%' and job.CompanyID = '".$this->session->userdata('CompanyID')."') OR (job.JobPreset like '%".$this->input->get('search-keyword')."%' and job.CompanyID = '".$this->session->userdata('CompanyID')."' ) OR (job_address.AddressLine1 like '%".$this->input->get('search-keyword')."%' and job.CompanyID = '".$this->session->userdata('CompanyID')."')  OR (job_address.Zip like '%".$this->input->get('search-keyword')."%' and job.CompanyID = '".$this->session->userdata('CompanyID')."' ) OR (job_address.City like '%".$this->input->get('search-keyword')."%' and job.CompanyID = '".$this->session->userdata('CompanyID')."' ) OR (job_address.State like '%".$this->input->get('search-keyword')."%' and job.CompanyID = '".$this->session->userdata('CompanyID')."' ) ";
+
+		}
+
+		
+
+		
+
+		
+
+		$this->db->where($whereSearch);
+
+
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}
+
+		
+
+		if(isset($postData['autocomplate_search_type']) && $postData['autocomplate_search_type']=="sales_rep_searching") {
+
+		$this->db->group_by('SalePersonName'); 
+
+		}elseif(isset($postData['autocomplate_search_type']) && $postData['autocomplate_search_type']=="client_searching") {
+
+		$this->db->group_by('ClientName'); 
+
+		}else{
+
+		$this->db->group_by('job.ID'); 
+
+		}
+
+		
+
+		if($num != NULL || $offset != NULL){
+
+
+
+			$this->db->limit($num, $offset);
+
+
+
+		}
+
+		
+
+		$query = $this->db->get();
+     
+
+		//echo $this->db->last_query();die;
+
+
+
+		if( $query->num_rows() > 0 ){
+
+			
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+	/**
+
+	* Function Name - getJob()
+
+	* Function Description  -   Get Job  Detail By JobBaseID
+
+	*/
+
+	public function getJob($JobID = null){
+
+		$this->db->select(" 	jobbase.Name,
+
+								job.ID as JOBID,
+
+								job.JobAddress,
+
+								job.JobLabel,
+
+								jobbase.PaymentSettingsID,
+
+								jobbase.ContractAmount,
+
+								jobbase.FixedLeadCost,
+
+								jobbase.GrossLeadCostPercentage,
+
+								jobbase.Permit,
+
+								job.CapDate,
+
+								job.ClaimNumber,
+
+								jobbase.EntityID,
+
+								job.JobNumber,
+
+								job.JobPreset,	
+
+								job.JobBaseID,			
+
+								job.ID as JobID,								
+
+								job.CompanyID,
+
+                                job.ClientID,job.InsuranceAdjusterID,job.ClientAddress,
+
+								CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,
+
+								client.Email as ClientEmail,
+
+								client.EntityID as ClientEntity,
+
+								jobbase.SalespersonID,
+
+								jobbase.StartDate,
+
+								jobbase.CappedDate,
+
+								jobstatus.Name as  JobStatusName,
+
+								job.ManagerID,
+
+								job.CapDate,
+
+								insurancecompany.Name as InsurancecompanyName,
+
+								insurancecompany.EmailAddress as InsurancecompanyEmailAddress,								paymentsettings.CommissionOnProfit,
+
+                                paymentsettings.CommissionOnGross,
+
+								paymentsettings.ManagementFee,
+
+								paymentsettings.OverheadCosts,
+
+								paymentsettings.DrawOnClientPayments,
+
+								paymentsettings.DrawOnContractAmount,								paymentsettings.FlatCommOnProfit,paymentsettings.FlatCommOnGross,paymentsettings.FlatManagementFee,paymentsettings.FlatOverheadCosts,paymentsettings.FlatDrawOnClientPayments,paymentsettings.FlatDrawOnContractAmount,
+
+								AdjustorPerson.FirstName,
+
+								AdjustorPerson.LastName,
+
+								person.ID as SalePersonID,
+
+								CONCAT(person.FirstName, ' ', person.LastName) AS SalePersonName,
+
+								CONCAT(manager.FirstName, ' ', manager.LastName) AS ManagerName,
+
+								CONCAT(AdjustorPerson.FirstName, ' ', AdjustorPerson.LastName) AS AdjustorPersonName,
+
+								jobstatus.Name,
+
+								AdjustorPerson.ID as AdjustorPersonID,
+
+								AdjustorPerson.EmailAddress as AdjustorPersonEmailAddress,job.JobStatus_ID,address.AddressLine1,address.AddressLine2,address.City,
+
+								address.State,address.Zip,phone_number.AreaCode,phone_number.Number",false);
+
+
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$this->db->join(TABLE_PAYMENT_SETTINGS.' AS paymentsettings', 'jobbase.PaymentSettingsID = paymentsettings.ID ', 'inner');
+
+
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+		$this->db->join(TABLE_CLIENT_PHONE.' AS client_phone', 'client.ID = client_phone.ClientID', 'left');
+
+		$this->db->join(TABLE_PHONE_NUMBER.' AS phone_number', 'phone_number.ID = client_phone.PhoneNumberID', 'left');
+
+		$this->db->join(TABLE_INSURANCE_ADJUSTER.' AS insuranceadjuster', 'job.InsuranceAdjusterID = insuranceadjuster.ID', 'left');
+
+
+
+		$this->db->join(TABLE_PERSON.' AS  AdjustorPerson','insuranceadjuster.PersonID = AdjustorPerson.ID', 'left');
+
+
+
+		$this->db->join(TABLE_INSURANCE_COMPANY.' AS insurancecompany', 'insuranceadjuster.InsuranceCompanyID = insurancecompany.ID', 'left');
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'job.CompanyID = company.ID', 'left');
+
+	    $this->db->join(TABLE_JOB_STATUS.' AS jobstatus', 'job.JobStatus_ID = jobstatus.ID', 'left');
+
+
+
+		$this->db->join(TABLE_SALESPERSON.' AS salesperson', 'jobbase.SalespersonID = salesperson.ID', 'left');
+
+		$this->db->join(TABLE_PERSON.' AS manager', 'job.ManagerID = manager.ID', 'left');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'salesperson.PersonID = person.ID  ', 'left');
+
+		$this->db->join(TABLE_ADDRESS.' AS address', 'job.JobAddress = address.ID  ', 'left');
+
+		$whereSearch = "jobbase.DeletedBy is NULL and jobbase.ID =  '".$JobID."'";
+
+
+
+		$this->db->where($whereSearch);
+
+
+
+		$query = $this->db->get();	
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+
+
+	/**
+
+	* Function Name - getSalesperson()
+
+	* Function Description  -   Get All Sales person
+
+	*/
+
+	public function getSalesperson($offset = '',$num = '', $order_by = '',$postData = null){
+
+		$this->db->select("person.ID as PersonID,						
+
+							person.FirstName,
+
+							person.LastName,
+
+							person.EntityID,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS SalePersonName,
+
+							salesperson.ID as salespersonID",FALSE);
+
+		$this->db->from(TABLE_PERSON.' AS person');
+
+		$this->db->join(TABLE_SALESPERSON.' AS salesperson', 'salesperson.PersonID = person.ID', 'inner');
+
+		$whereSearch = "person.DeletedBy is NULL";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			$whereSearch.= " and person.CompanyID IN(".$this->session->userdata('UserCompaniesIds').")";
+
+		}
+
+		
+
+		if($postData["Name"]){
+
+			$whereSearch.= " and ( person.FirstName like '%".$postData["Name"]."%' or person.LastName like '%".$postData["Name"]."%' ) ";
+
+		}
+
+		
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('person.FirstName','ASC');
+
+		$this->db->group_by('person.ID');
+
+		if($num != NULL || $offset != NULL){
+
+			$this->db->limit($num, $offset);
+
+		}	
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query();die;
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+
+
+
+
+	/**
+
+	* Function Name - getManager()
+
+	* Function Description  -   Get All Manager
+
+	*/
+
+	public function getManager($offset = '',$num = '', $order_by = '',$postData = null){
+
+			$this->db->select("person.ID as PersonID,
+
+								person.FirstName,
+
+								person.LastName,
+
+								CONCAT(person.FirstName, ' ', person.LastName) AS ManagerName,
+
+								person.EntityID",FALSE);
+
+
+
+			$this->db->from(TABLE_PERSON.' AS person');
+
+			$this->db->join(TABLE_PERSON_ROLE.' AS person_role', 'person_role.PersonID = person.ID', 'inner');	
+
+			$whereSearch = "person.DeletedBy is NULL ";	
+
+			$whereSearch.= " and  person_role.CompanyRoleID = '".COMPANY_ROLE_MANAGER."'";
+
+			if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+				/*$whereSearch.=" and person.CompanyID IN(select CompanyID from company_user where UserID = '".$this->session->userdata("user_id")."')  ";*/
+
+				$whereSearch.= " and person.CompanyID IN(".$this->session->userdata('UserCompaniesIds').")";
+
+			}
+
+			$this->db->where($whereSearch);	
+
+			$this->db->order_by('person.FirstName','ASC');
+
+			$this->db->group_by('person.ID'); 
+
+			if($num != NULL || $offset != NULL){
+
+				$this->db->limit($num, $offset);
+
+			}
+
+			$query = $this->db->get();
+
+			if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+			}else{
+
+				return false;
+
+			}
+
+	}
+
+	/**
+
+	* Function Name - getInsuranceAdjustor()
+
+	* Function Description  -   Get All Insurance Adjustor
+
+	*/
+
+	public function getInsuranceAdjustor($offset = '',$num = '', $order_by = '',$postData = null){
+
+		$this->db->select("person.ID as PersonID,
+
+							person.FirstName,
+
+							person.LastName,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS Name,
+
+							person.EntityID,
+
+							insuranceadjuster.ID as insuranceadjusterID",FALSE);
+
+		$this->db->from(TABLE_PERSON.' AS person');
+
+		$this->db->join(TABLE_PERSON_ROLE.' AS person_role', 'person_role.PersonID = person.ID', 'inner');
+
+		$this->db->join(TABLE_INSURANCE_ADJUSTER.' AS insuranceadjuster', 'insuranceadjuster.PersonID = person.ID', 'inner');	
+
+		$whereSearch = "person.DeletedBy is NULL ";		
+
+		$whereSearch.= " and  person_role.CompanyRoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."'";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			/*$whereSearch.= " and person.CompanyID IN(select CompanyID from company_user where UserID = '".$this->session->userdata("user_id")."')  ";*/
+
+			if($this->session->userdata('CompanyID')) {
+				$whereSearch.= " and person.CompanyID IN(".$this->session->userdata('CompanyID').")";
+			}
+			
+
+		}///$this->session->userdata('UserCompaniesIds')
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('person.FirstName','ASC');
+
+		$this->db->group_by('person.ID'); 
+
+		if($num != NULL || $offset != NULL){
+
+			$this->db->limit($num, $offset);
+
+		}	
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	/**
+
+	* Function Name - getClient()
+
+	* Function Description  -   Get All Clients
+
+	*/
+
+     public function getClient($offset = '',$num = '', $order_by = '',$postData = null){
+
+		$this->db->select("client.ID as ClientID,CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,client.EntityID, client.Note,",FALSE);
+
+		$this->db->from(TABLE_CLIENT.' AS client');
+
+		$whereSearch = "client.DeletedBy is NULL ";		
+
+		$whereSearch.= " and  client.ID IS NOT NULL ";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			//$whereSearch.= " and client.CompanyID IN(".$this->session->userdata('UserCompaniesIds').")";
+			$whereSearch.= " and client.CompanyID ='".$this->session->userdata('CompanyID')."' ";
+
+
+		}
+       
+
+
+		$this->db->where($whereSearch);
+
+		if( $order_by != NULL ){
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+		}
+
+		$this->db->group_by('client.ID');
+
+		if($num != NULL || $offset != NULL){
+
+			$this->db->limit($num, $offset);
+
+		}	
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	/**
+
+	* Function Name - SearchClient()
+
+	* Function Description  -   Search Client According Post Values
+
+	*/
+
+    public function SearchClient($postData,$offset = '',$num = ''){ 
+
+		$this->db->select("client.ID as ClientID,client.FirstName,client.LastName,client.Email,CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,client.EntityID, client.Note, job.ID
+
+		",FALSE);
+
+		$this->db->from(TABLE_CLIENT.' AS client');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.ClientID = client.ID', 'inner');
+
+		$this->db->join(TABLE_JOB_BASE.' AS jobbase', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$whereSearch = "client.DeletedBy is NULL and job.ClientID is not NULL and job.ID is not NULL and jobbase.DeletedBy is NULL ";	
+
+		
+
+		/* if($postData["activejobclient"]=='yes'){
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.ClientID = client.ID', 'inner');
+
+		$whereSearch.= " and job.JobStatus_ID IN (2,3,4,5,6,7) ";
+
+		}
+
+		 */
+
+		
+
+		$whereSearch.= " and  client.ID IS NOT NULL ";
+
+		if(isset($postData['FirstName']) && $postData['FirstName']!="") {
+
+			 $whereSearch.= " and client.FirstName like '%".$postData['FirstName']."%' ";
+
+		}
+
+		if(isset($postData['LastName']) && $postData['LastName']!="") {
+
+			 $whereSearch.= " and client.LastName like '%".$postData['LastName']."%' ";
+
+    	}
+
+		if(isset($postData['Name']) && $postData['Name']!="") {
+
+			 $whereSearch.= " and (client.FirstName like '%".$postData['Name']."%' or client.LastName like '%".$postData['Name']."%') ";
+
+		}
+
+		if(isset($postData['Email']) && $postData['Email']!="") {
+
+			 $whereSearch.= " and client.Email like '%".$postData['Email']."%'  ";
+
+		}
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			$whereSearch.= " and client.CompanyID IN(".$this->session->userdata('UserCompaniesIds').")";
+
+		}
+
+		
+
+		$this->db->where($whereSearch);
+
+		if( $order_by != NULL ){
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+		}
+
+		$this->db->group_by('client.ID'); 
+
+		if($num != NULL || $offset != NULL){
+
+			$this->db->limit($num, $offset);
+
+		}
+
+		
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query();die;
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	/**
+
+	* Function Name - getJobStatus()
+
+	* Function Description  -   Get All Job Status
+
+	*/
+
+     public function getJobStatus(){
+
+		$this->db->select("jobstatus.ID as JobStatusID,jobstatus.Name AS JobStatusName,",FALSE);
+
+		$this->db->from(TABLE_JOB_STATUS.' AS jobstatus');
+
+		$whereSearch = "jobstatus.DeletedBy is NULL ";		
+
+		$whereSearch.= " and  jobstatus.ID IS NOT NULL ";
+
+		$this->db->where($whereSearch);
+
+		if( $order_by != NULL ){
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+		}
+
+		$this->db->group_by('jobstatus.ID');
+
+		if($num != NULL || $offset != NULL){
+
+			$this->db->limit($num, $offset);
+
+		}	
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	/**
+
+	* Function Name - updaterecord()
+
+	* Function Description  -   Update Job Details
+
+	*/
+
+	public function updaterecord($table,$columns,$where){
+
+			$this->db->where($where);
+
+			$result = $this->db->update($table, $columns);
+
+	}
+
+	/**
+
+	* Function Name - save()
+
+	* Function Description  -   Save Job Details
+
+	*/
+
+    public function save($table, $columns = array(),$where = NULL, $id = NULL){
+
+		if($id) {
+
+			$this->db->where($where, $id);
+
+			$result = $this->db->update($table, $columns);
+
+		} else{
+
+			$result = $this->db->insert($table, $columns);
+
+		}
+
+		if($result) {
+
+			if(!$id) 
+
+				return $this->db->insert_id();
+
+			else
+
+				return TRUE;
+
+		} else
+
+			return FALSE;
+
+	}
+
+
+
+	/**
+
+	* Function Name - getRecords()
+
+	* Function Description  -   get Records
+
+	*/
+
+	public function getRecords($table, $where = NULL,$order_by=NULL, $num = NULL, $offset = NULL, $search = NULL){ 
+
+		$this->db->select('*');
+
+		if($where != NULL ){
+
+		 	$this->db->where($where);
+
+
+
+		}
+
+
+
+		if( $search != NULL ){
+
+
+
+			$this->db->like( $search[0], $search[1]);  
+
+
+
+ 		}
+
+
+
+		if($num != NULL || $offset != NULL){
+
+
+
+			$this->db->limit($num, $offset);
+
+
+
+		}
+
+
+
+		if($order_by){
+
+
+
+		   $this->db->order_by($order_by[0], $order_by[1]);
+
+
+
+		}else{
+
+
+
+		   //$this->db->order_by('Id', 'DESC');
+
+
+
+		}
+
+
+
+		$query = $this->db->get($table); 
+
+
+
+		if($query->num_rows() > 0 ){ 
+
+
+
+			return $query->result_array();	
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+
+
+	/**
+
+
+
+	* Function Name - getRecord()
+
+
+
+	* Function Description  -   get Single Records
+
+
+
+	*/
+
+
+
+	public function getRecord($table, $where = NULL,$order_by=NULL, $num = NULL, $offset = NULL, $search = NULL){ 
+
+
+
+		$this->db->select('*');
+
+
+
+		if($where != NULL ){
+
+
+
+		 	$this->db->where($where);
+
+
+
+		}
+
+
+
+		if( $search != NULL ){
+
+
+
+			$this->db->like( $search[0], $search[1]); 
+
+
+
+ 		}
+
+
+
+		if($num != NULL || $offset != NULL){
+
+
+
+			$this->db->limit($num, $offset);
+
+
+
+		}
+
+
+
+		if($order_by){
+
+
+
+		   $this->db->order_by($order_by[0], $order_by[1]);
+
+
+
+		}else{
+
+
+
+		   //$this->db->order_by('Id', 'DESC');
+
+
+
+		}
+
+
+
+		$query = $this->db->get($table);		
+
+
+
+		if($query->num_rows() > 0 ){ 
+
+
+
+			return $query->row();	
+
+
+
+		}else{ 
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+	/**
+
+
+
+	* Function Name - deleteRecord()
+
+
+
+	* Function Description  -   Delete Single Record
+
+
+
+	*/
+
+
+
+	public function deleteRecord($table, $where = array()){
+
+
+
+		$this->db->where($where);
+
+
+
+		$res = $this->db->delete($table); 
+
+
+
+		if($res)
+
+
+
+			return TRUE;
+
+
+
+		else
+
+
+
+			return FALSE;
+
+
+
+	}
+
+
+
+	/**
+
+
+
+	* Function Name - checkUniqueIdForUpdate()
+
+
+
+	* Function Description  -   Check Unique Id for Update Record
+
+
+
+	*/
+
+
+
+
+
+	public function checkUniqueIdForUpdate($table, $where = array()){
+
+
+
+		 $this->db->select('*');
+
+
+
+		 $this->db->where($where);
+
+
+
+		 $query = $this->db->get($table); 
+
+
+
+		 if($query->num_rows() > 0 ){ 
+
+
+
+			 return true;
+
+
+
+		 }else{
+
+
+
+			 return false;
+
+
+
+		 }
+
+
+
+	}
+
+
+
+	/**
+
+
+
+	* Function Name - checkRecord()
+
+
+
+	* Function Description  -   Check Record Exits or not
+
+
+
+	*/
+
+
+
+	public function checkRecord($table, $where = array()){ 
+
+
+
+		$this->db->select('*');
+
+
+
+		$this->db->where($where);
+
+
+
+		$query = $this->db->get($table);
+
+
+
+		if($query->num_rows() > 0 ){ 
+
+
+
+			return TRUE ;
+
+
+
+		}else{ 
+
+
+
+			return FALSE ;
+
+
+
+		}
+
+
+
+	}
+
+
+
+
+
+    /**
+
+
+
+	* Function Name - getUserJobs()
+
+
+
+	* Function Description  -   Get user Jobs Details With Searching and Sorting
+
+
+
+	*/
+
+
+
+	public function getUserJobs($order_by = '',$id = null){
+
+
+
+		    $this->db->select("jobbase.Name,job.ID as JOBID,job.JobAddress,job.JobLabel,jobbase.PaymentSettingsID,jobbase.ContractAmount,jobbase.FixedLeadCost,jobbase.GrossLeadCostPercentage,jobbase.Permit,job.ClaimNumber,paymentsettings.CommissionOnProfit,paymentsettings.CommissionOnGross,paymentsettings.ManagementFee,paymentsettings.OverheadCosts,paymentsettings.DrawOnClientPayments,paymentsettings.DrawOnContractAmount,job.JobNumber,job.JObPreset,job.JobBaseID,job.CompanyID,jobbase.SalespersonID,job.ManagerID,  job.ClientID,job.CapDate,job.InsuranceAdjusterID,	person.FirstName,person.LastName,job.JobStatus_ID,CONCAT(person.FirstName, ' ', person.LastName) AS SalePersonName,CONCAT(manager.FirstName, ' ', manager.LastName) AS ManagerName,client.FirstName AS ClientName,
+
+
+
+			address.AddressLine1,address.AddressLine2,address.City,address.State,
+
+			address.Zip",false);
+
+
+
+		$this->db->from(TABLE_JOB_BASE .' as jobbase');
+
+
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'job.CompanyID = company.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_SALESPERSON.' AS salesperson', 'jobbase.SalespersonID = salesperson.ID', 'left');
+
+
+
+		$this->db->join(TABLE_PERSON.' AS manager', 'job.ManagerID = manager.ID', 'left');
+
+
+
+		$this->db->join(TABLE_PERSON.' AS person', 'salesperson.PersonID = person.ID  ', 'left');
+
+
+
+		$this->db->join(TABLE_PAYMENT_SETTINGS.' AS paymentsettings', 'paymentsettings.ID = jobbase.PaymentSettingsID', 'left');
+
+
+
+		$this->db->join(TABLE_ADDRESS.' AS address', 'job.JobAddress = address.ID  ', 'left');		
+
+
+
+		$this->db->where( array('jobbase.ID'=>$id) );		
+
+
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}	
+
+
+
+		$query = $this->db->get();
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+	/**
+
+	* Function Name - getClientPayment()
+
+	* Function Description  -  Get Client Payment according Job
+
+	*/
+
+  	public function getAllJobPayment($jobbaseEntityId = null, $jobClientID=''){
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date, client.FirstName,				payment.Amount,payment.CheckNum,payment.Note,payment.EntityID,payment.Credit,payment.Debit,payment.PaymentTypeID, transtype.Name as transtypename, payment.TransactionType as TransactionTypeId, payment.EntityType as PayEntityType, payment.ParentID as PayParentID,  payType.Name as payTypeName, payment.ExpenseParentID,
+
+		CONCAT(person.FirstName,' ', person.LastName) as PersonName, 
+
+		person.JobHours as PersonJobHours,
+
+		person.EntityID as PersonEntityID,
+
+		CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,
+
+		client.JobHours as ClientJobHours,
+
+		client.EntityID as ClientEntityID,
+
+		vendor.Name as VendorName, person_role.CompanyRoleID,
+
+		vendor.JobHours as VendorJobHours,
+
+		vendor.EntityID as VendorEntityID,
+
+		",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		
+
+		
+
+		if($jobClientID!=''){
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'client.EntityID = payment.EntityID and client.ID != '.$jobClientID, 'left');
+
+		
+
+		}else{
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'client.EntityID = payment.EntityID', 'left');
+
+		}
+
+		
+
+		$this->db->join(TABLE_VENDOR.' AS vendor', 'vendor.EntityID = payment.EntityID', 'left');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = payment.EntityID', 'left');
+
+		$this->db->join(TABLE_PERSON_ROLE.' AS person_role', 'person_role.PersonID = person.ID', 'left');
+
+		$this->db->join(TABLE_TRANS_TYPE.' AS transtype', 'transtype.ID = payment.TransactionType', 'left');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');		
+
+		$whereSearch = "payment.JobBaseEntityID =  '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and payment.DeletedBy is NULL ";
+
+		
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','Desc');
+
+		$this->db->group_by('payment.EntityID');
+
+		$query = $this->db->get();	
+
+		if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+		}else{
+
+				return false;
+
+		}
+
+	}
+
+
+
+
+
+	/**
+
+	* Function Name - getClientPayment()
+
+	* Function Description  -  Get Client Payment according Job
+
+	*/
+
+  	public function getClientPayment($jobbaseEntityId = null){
+
+		
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,client.FirstName,				payment.Amount,payment.CheckNum,payment.Note,payment.EntityID,payment.Credit,payment.Debit,payment.PaymentTypeID, transtype.Name as transtypename, payment.TransactionType as TransactionTypeId, payment.EntityType as PayEntityType, payment.ParentID as PayParentID,  payType.Name as payTypeName, payment.ExpenseParentID ",false);
+
+
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'client.EntityID = payment.EntityID', 'inner');
+
+		$this->db->join(TABLE_TRANS_TYPE.' AS transtype', 'transtype.ID = payment.TransactionType', 'left');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');
+
+		
+
+		$whereSearch = "payment.JobBaseEntityID =  '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and payment.DeletedBy is NULL ";
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_CLIENT."' ";
+
+		
+
+		
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','Desc');
+
+		$query = $this->db->get();	
+
+		if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+		}else{
+
+				return false;
+
+		}
+
+	}
+
+
+
+
+
+	/**
+
+	* Function Name - getVendorPayment()
+
+	* Function Description  -  Get Vendor Payment according Job
+
+	*/
+
+	public function getVendorPayment($jobbaseEntityId = null){ 
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,vendor.Name as Name , CONCAT(person.FirstName,' ', person.LastName) as PersonName, CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,				payment.Amount,payment.CheckNum,payment.Note,payment.EntityID,payment.PaymentTypeID,payment.Credit,payment.Debit, transtype.Name as transtypename, payment.TransactionType as TransactionTypeId, payType.Name as payTypeName, payment.ParentID as PayParentID, payment.ExpenseParentID",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		//$this->db->join(TABLE_VENDOR.' AS vendor', 'vendor.EntityID = payment.EntityID', 'left');
+
+		$this->db->join(TABLE_PERSON." AS person", "payment.EntityID = person.EntityID ", "left");
+
+		$this->db->join(TABLE_VENDOR." AS vendor", "payment.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "payment.EntityID = client.EntityID ", "left");
+
+		$this->db->join(TABLE_TRANS_TYPE.' AS transtype', 'transtype.ID = payment.TransactionType', 'left');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		$whereSearch = "payment.JobBaseEntityID =  '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and payment.DeletedBy is NULL ";
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_VENDOR."'  ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','Desc');
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query();
+
+		
+
+			if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+			}else{
+
+				return false;
+
+			}
+
+	}
+
+	/**
+
+	* Function Name - getMiscellaneousPayment()
+
+	* Function Description  -  Get miscellaneous Payment according Job
+
+	*/
+
+	public function getMiscellaneousPayment($jobbaseEntityId = null,$rec=''){ 
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,miscellaneous.Name, vendor.Name, CONCAT(person.FirstName,' ', person.LastName) as PersonName, CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,			payment.Amount,payment.CheckNum,payment.Note,payment.EntityID,						payment.PaymentTypeID,payment.Credit,payment.Debit, transtype.Name as transtypename, payment.TransactionType as TransactionTypeId, payType.Name as payTypeName, payment.ParentID as PayParentID, payment.ExpenseParentID",false);
+
+
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_MISCELLANEOUS.' AS miscellaneous ', 'miscellaneous.EntityID = payment.EntityID', 'left');
+
+		$this->db->join(TABLE_PERSON." AS person", "payment.EntityID = person.EntityID ", "left");
+
+		$this->db->join(TABLE_VENDOR." AS vendor", "payment.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "payment.EntityID = client.EntityID ", "left");
+
+		
+
+		$this->db->join(TABLE_TRANS_TYPE.' AS transtype', 'transtype.ID = payment.TransactionType', 'left');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');
+
+		
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		$whereSearch = "payment.JobBaseEntityID =  '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and payment.DeletedBy is NULL";
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_MISCELLAENOUS."'  ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','Desc');
+
+		$this->db->group_by('payment.ID');
+
+		$query = $this->db->get();
+
+		/* if($rec=='FF'){
+
+		echo $this->db->last_query().'<br><br>';
+
+		} */
+
+		//echo $this->db->last_query().'<br><br>';
+
+			if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+			}else{
+
+				return false;
+
+			}
+
+
+
+	}
+
+
+
+	public function getMiscellaneousPaymentNew($jobbaseEntityId = null,$rec=''){ 
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,miscellaneous.Name, vendor.Name, CONCAT(person.FirstName,' ', person.LastName) as PersonName, CONCAT(client.FirstName, ' ', client.LastName) AS ClientName, sum(payment.Amount) AS Amount,payment.CheckNum,payment.Note,payment.EntityID,						payment.PaymentTypeID,payment.Credit,payment.Debit, transtype.Name as transtypename, payment.TransactionType as TransactionTypeId, payType.Name as payTypeName, payment.ParentID as PayParentID, payment.ExpenseParentID",false);
+
+
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_MISCELLANEOUS.' AS miscellaneous ', 'miscellaneous.EntityID = payment.EntityID', 'left');
+
+		$this->db->join(TABLE_PERSON." AS person", "payment.EntityID = person.EntityID ", "left");
+
+		$this->db->join(TABLE_VENDOR." AS vendor", "payment.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "payment.EntityID = client.EntityID ", "left");
+
+		
+
+		$this->db->join(TABLE_TRANS_TYPE.' AS transtype', 'transtype.ID = payment.TransactionType', 'left');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');
+
+		
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		$whereSearch = "payment.JobBaseEntityID =  '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and payment.DeletedBy is NULL";
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_MISCELLAENOUS."'  ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','Desc');
+
+		$this->db->group_by('payment.ExpenseParentID');
+
+		$query = $this->db->get();
+
+		 // if($rec=='FF'){
+
+		// echo $this->db->last_query().'<br><br>'; die;
+
+		// } 
+
+		//echo $this->db->last_query().'<br><br>';
+
+			if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+			}else{
+
+				return false;
+
+			}
+
+
+
+	}
+
+
+
+	/**
+
+	* Function Name - getSubContractorPayment()
+
+	* Function Description  -  Get SubContractor Payment according Job
+
+	*/
+
+	public function getSubContractorPayment($jobbaseEntityId = null){
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,				payment.Amount,payment.CheckNum,payment.Note,payment.EntityID,person.FirstName,person.LastName,person.IsInstaller,CONCAT(person.FirstName, ' ', person.LastName) AS Name,payment.PaymentTypeID,payment.Credit,payment.Debit, transtype.Name as transtypename, payment.TransactionType as TransactionTypeId, payType.Name as payTypeName, payment.ParentID as PayParentID, payment.ExpenseParentID,vendor.Name as VendorName,CONCAT(client.FirstName, ' ', client.LastName) AS ClientName",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		//$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = payment.EntityID', 'inner');
+
+		$this->db->join(TABLE_PERSON." AS person", "payment.EntityID = person.EntityID ", "left");
+
+		$this->db->join(TABLE_VENDOR." AS vendor", "payment.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "payment.EntityID = client.EntityID ", "left");
+
+		$this->db->join(TABLE_TRANS_TYPE.' AS transtype', 'transtype.ID = payment.TransactionType', 'left');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		//$this->db->join(TABLE_PERSON_ROLE.' AS person_role', 'person_role.PersonID = person.ID', 'inner');	
+
+		//$whereSearch = "person.DeletedBy is NULL ";	
+
+		//$whereSearch.= " and  person_role.CompanyRoleID = '".COMPANY_ROLE_SUBCONTRACTOR."'";
+
+		$whereSearch= "payment.JobBaseEntityID = '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and payment.DeletedBy is NULL ";
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_SUBCONTRACTOR."' ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','Desc');
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query();die;
+
+			if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+			}else{
+
+				return false;
+
+			}
+
+	}
+
+	/**
+
+	* Function Name - getManagerPayment()
+
+	* Function Description  -  Get Manager Payment according Job
+
+	*/
+
+	public function getManagerPayment($jobbaseEntityId = null){ 
+
+		$this->db->select("
+
+							payment.ID,
+
+							payment.JobBaseEntityID,
+
+							payment.Date,				
+
+							payment.Amount,
+
+							payment.CheckNum,
+
+							payment.Note,
+
+							payment.EntityID,
+
+							person.FirstName,
+
+							person.LastName,
+
+							payment.ParentID as PayParentID,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS Name,
+
+							vendor.Name as VendorName , CONCAT(person.FirstName,' ', person.LastName) as PersonName, CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,	
+
+							payment.PaymentTypeID,payment.Credit,payment.Debit, transtype.Name as transtypename, payment.TransactionType as TransactionTypeId, 
+
+							payType.Name as payTypeName, payment.ExpenseParentID
+
+							
+
+		",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		//$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = payment.EntityID', 'left');
+
+		$this->db->join(TABLE_PERSON." AS person", "payment.EntityID = person.EntityID ", "left");
+
+		$this->db->join(TABLE_VENDOR." AS vendor", "payment.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "payment.EntityID = client.EntityID ", "left");
+
+		$this->db->join(TABLE_TRANS_TYPE.' AS transtype', 'transtype.ID = payment.TransactionType', 'left');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		//$this->db->join(TABLE_PERSON_ROLE.' AS person_role', 'person_role.PersonID = person.ID', 'inner');
+
+		//$whereSearch = "person.DeletedBy is NULL ";	
+
+		//$whereSearch.= " and  person_role.CompanyRoleID = '".COMPANY_ROLE_MANAGER."'";
+
+		$whereSearch= "payment.JobBaseEntityID =  '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and payment.DeletedBy is NULL ";
+
+		$whereSearch.= " and ( payment.EntityType = '".PAYMENT_ENTITY_TYPE_MANAGER."' or payment.EntityType = '".PAYMENT_ENTITY_TYPE_MAN."' ) ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','Desc');
+
+		$query = $this->db->get();
+
+			if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+			}else{
+
+				return false;
+
+			}
+
+	}
+
+	/**
+
+	* Function Name - getSalesRepPayment()
+
+	* Function Description  -  Get Sales Rep Payment according Job
+
+	*/
+
+
+
+	public function getSalesRepPayment($jobbaseEntityId = null){ 
+
+		$this->db->select("payment.ID,
+
+							payment.JobBaseEntityID,
+
+							payment.Date,				
+
+							payment.Amount,
+
+							payment.CheckNum,
+
+							payment.Note,
+
+							payment.EntityID,
+
+							person.FirstName,
+
+							person.LastName,
+
+							payment.ParentID as PayParentID,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS Name,
+
+							vendor.Name as VendorName,CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,
+
+							payment.PaymentTypeID,payment.Credit,payment.Debit, transtype.Name as transtypename, payment.TransactionType as TransactionTypeId, payType.Name as payTypeName, payment.ExpenseParentID
+
+		",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = payment.EntityID', 'inner');
+
+		$this->db->join(TABLE_VENDOR." AS vendor", "payment.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "payment.EntityID = client.EntityID ", "left");
+
+		$this->db->join(TABLE_TRANS_TYPE.' AS transtype', 'transtype.ID = payment.TransactionType', 'left');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		//$this->db->join(TABLE_SALESPERSON.' AS salesperson', 'salesperson.PersonID = person.ID', 'inner');
+
+		$whereSearch = "payment.JobBaseEntityID = '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and payment.DeletedBy is NULL";
+
+		$whereSearch.= " and ( payment.EntityType = '".PAYMENT_ENTITY_TYPE_SALESPERSON."' or payment.EntityType = '".PAYMENT_ENTITY_TYPE_SAL."' ) ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','Desc');
+
+		$query = $this->db->get();
+
+				//echo $this->db->last_query()."<br><br>";
+
+			if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+			}else{
+
+				return false;
+
+			}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getInsuranceAdjustorPayment()
+
+	* Function Description  -  Get InsuranceAdjustor Payment according Job
+
+	*/
+
+	public function getInsuranceAdjustorPayment($jobbaseEntityId = null){
+
+		$this->db->select("	payment.ID,
+
+							payment.JobBaseEntityID,
+
+							payment.Date,			
+
+							payment.Amount,
+
+							payment.CheckNum,
+
+							payment.Note,
+
+							payment.EntityID,
+
+							payment.ParentID as PayParentID,
+
+							person.FirstName,
+
+							person.LastName,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS Name,
+
+							payment.PaymentTypeID, payType.Name as payTypeName, payment.ExpenseParentID
+
+		",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = payment.EntityID', 'inner');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		//$this->db->join(TABLE_INSURANCE_ADJUSTER.' AS insurance_adjustor', 'insurance_adjustor.PersonID = person.ID', 'inner');
+
+		$whereSearch = "payment.JobBaseEntityID = '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and payment.DeletedBy is NULL";
+
+		$whereSearch.= " and payment.EntityType = '".AYMENT_ENTITY_TYPE_INSURENCE_ADJUSTOR."' ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','Desc');
+
+		$query = $this->db->get();
+
+			if( $query->num_rows() > 0 ){
+
+				return $query->result_array();
+
+			}else{
+
+				return false;
+
+			}
+
+	}
+
+	
+
+	/**
+
+	* Function Name:-getUserNameEmail
+
+	
+
+	*/
+
+	public function getUserNameEmail($offset = '',$num = '', $order_by = '',$entity_id){
+
+	
+
+		$selectQuery="invoice.EntityID,	CONCAT(COALESCE(client.FirstName,''),' ',COALESCE(client.LastName,'')) AS ClientName,client.Email AS ClientEmail,CONCAT(COALESCE(person.FirstName,''), ' ', COALESCE(person.LastName,'')) AS PeopleName,person.EmailAddress AS PeopleEmail,CONCAT(COALESCE(vendor.Name,''),' ', COALESCE(vendor.NickName,'')) AS VendorName,vendor.EmailAddress AS VendorEmail,jobbase.Name as jobname, phone_number.AreaCode as PersonPhoneAreaCode, phone_number.PhoneType as PersonPhoneType, phone_number.Number as PersonPhoneNumber, phone_number2.AreaCode as VendorPhoneAreaCode, phone_number2.PhoneType as VendorPhoneType, phone_number2.Number as VendorPhoneNumber, phone_number3.AreaCode as ClientPhoneAreaCode, phone_number3.PhoneType as ClientPhoneType , phone_number3.Number as ClientPhoneNumber 
+
+		, concat(COALESCE(address.AddressLine1,''),', ',COALESCE(address.AddressLine2,''),' ',COALESCE(address.City,''),' ',COALESCE(address.State,''),' ',COALESCE(address.Zip,'')) as PersonAddress, concat(COALESCE(address2.AddressLine1,''),', ',COALESCE(address2.AddressLine2,''),' ',COALESCE(address2.City,''),' ', COALESCE(address2.State,''),' ', COALESCE(address2.Zip,'')) as VendorAddress, concat(COALESCE(address3.AddressLine1,''),' ',COALESCE(address3.AddressLine2,''),' ',COALESCE(address3.City,''),' ',COALESCE(address3.State,''),' ',COALESCE(address3.Zip,'')) as ClientAddress
+
+		
+
+		";
+
+		/* , CONCAT_WS(' ',address.AddressLine1,address.AddressLine2,address.City, address.State,address.Zip) as PersonAddress, 
+
+		CONCAT_WS(' ',address2.AddressLine1, address2.AddressLine2,address2.City, address2.State, address2.Zip) as VendorAddress,
+
+		CONCAT_WS(' ',address3.AddressLine1,address3.AddressLine2,address3.City, address3.State, address3.Zip) as ClientAddress */
+
+		/* , concat(address.AddressLine1,' ',address.AddressLine2,' ',address.City,' ',address.State,' ',address.Zip) as PersonAddress, concat(address2.AddressLine1,' ',address2.AddressLine2,' ',address2.City,' ',address2.State,' ',address2.Zip) as VendorAddress, concat(address3.AddressLine1,' ',address3.AddressLine2,' ',address3.City,' ',address3.State,' ',address3.Zip) as ClientAddress  */
+
+		//joins
+
+		$this->db->from(TABLE_INVOICE.' AS invoice');
+
+		$this->db->join(TABLE_JOB_BASE.' as jobbase', 'jobbase.EntityID = invoice.JobBaseEntityID', 'left');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'invoice.EntityID = person.EntityID', 'left');
+
+		$this->db->join(TABLE_PERSON_PHONE.' AS person_phone', 'person.ID = person_phone.PersonID and person_phone.DeletedBy is NULL', 'left');
+
+		$this->db->join(TABLE_PHONE_NUMBER.' AS phone_number', 'phone_number.ID = person_phone.PhoneID  and phone_number.DeletedBy is NULL', 'left');
+
+		$this->db->join(TABLE_PERSON_ADDRESS.' AS person_address', 'person.ID = person_address.PersonID and person_address.DeletedBy is NULL', 'left');
+
+		$this->db->join(TABLE_ADDRESS.' AS address', 'address.ID = person_address.AddressID  and address.DeletedBy is NULL', 'left');
+
+		
+
+		$this->db->join(TABLE_VENDOR.' AS vendor', 'invoice.EntityID = vendor.EntityID', 'left');
+
+		$this->db->join(TABLE_VENDOR_PHONE.' AS vendorphone', 'vendorphone.VendorID = vendor.ID', 'left');
+
+		$this->db->join(TABLE_PHONE_NUMBER.' AS phone_number2', 'phone_number2.ID = vendorphone.PhoneNumberID and phone_number2.DeletedBy is NULL', 'left');
+
+		$this->db->join(TABLE_VENDOR_ADDRESS.' AS vendor_address', 'vendor.ID = vendor_address.VendorID and vendor_address.DeletedBy is NULL', 'left');
+
+		$this->db->join(TABLE_ADDRESS.' AS address2', 'address2.ID = vendor_address.AddressID  and address2.DeletedBy is NULL', 'left');
+
+		
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'invoice.EntityID = client.EntityID', 'left');
+
+		$this->db->join(TABLE_CLIENT_PHONE.' AS client_phone', 'client.ID = client_phone.ClientID', 'left');
+
+		$this->db->join(TABLE_PHONE_NUMBER.' AS phone_number3', 'phone_number3.ID = client_phone.PhoneNumberID and phone_number3.DeletedBy is NULL', 'left');
+
+		$this->db->join(TABLE_CLIENT_ADDRESS.' AS client_address', 'client.ID = client_address.ClientID and client_address.DeletedBy is NULL', 'left');
+
+		$this->db->join(TABLE_ADDRESS.' AS address3', 'address3.ID = client_address.AddressID  and address3.DeletedBy is NULL', 'left');
+
+		
+
+		//echo $whereSearch;
+
+		$this->db->select($selectQuery, false);
+
+		$whereSearch = "invoice.EntityID = '".$entity_id."'";
+
+		$this->db->where($whereSearch);
+
+		if( $order_by != NULL ){
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+		}
+
+		$this->db->group_by('invoice.EntityID');
+
+		if($num != NULL || $offset != NULL)
+
+		{
+
+			$this->db->limit($num, $offset);
+
+			
+
+		}
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query()."<br><br>";
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+
+
+	
+
+	/**
+
+	* Function Name:-getInvoiceCreditDebit
+
+	* Function Description - Get all payments in which account number is matched with either a credit or debit payment
+
+	*/
+
+	public function getInvoiceCreditDebit($offset = '',$num = '', $order_by = '',$postData = null,$AccountID = '',$relationType,$lastPageIds){
+
+	$string = '';
+
+	$lastPageIds = array_unique($lastPageIds);
+
+	
+
+		foreach($lastPageIds as $id){
+
+		
+
+			$string.= $id.",";
+
+		}
+
+
+
+		$paymentAccountType='';
+
+		if(isset($AccountID) && $AccountID!="" && $AccountID!="All") {
+
+			$resultAccount=$this->UniversalModel->getRecord(TABLE_ACCOUNT,array('Number' => $AccountID));
+
+			$paymentAccountType=$resultAccount->Type;
+
+		}
+
+		
+
+		$cashBankAccountName=$this->getAccountInfoWithNameCat('Cash','Name');
+
+		$bankCategoryAccount=$this->getAccountInfoWithNameCat('Bank','Category'); 
+
+		
+
+		//$UserCompanyRoleList =  $this->getCompanyPersonRoleList();
+
+		
+
+		$selectQuery="jobbase.Name,jobbase.id as JobBaseID,invoice.Id as InvoiceID, invoice.InvoiceParentID as InvoiceParentID, invoice.JobBaseEntityID, invoice.Date, invoice.Amount, invoice.Note,invoice.EntityID, invoice.EntityType, invoice.Credit, invoice.Debit, invoice.Debit, invoice.Email, invoice.Code, invoice.JobID, invoice.Desc, invoice.Qty, invoice.Per, invoice.Tax, invoice.Discount, invoice.Previous_Paid,invoice.InvoiceNumber,   vendor.Name as VendorName,	CONCAT(client.FirstName,space(5),".", client.LastName) AS ClientName,miscellaneous.Name as miscellaneousName,job.JobNumber,job.JobPreset,CONCAT(clientjob.FirstName,space(5),".", clientjob.LastName) AS JobClientName, CONCAT(person.FirstName, space(5),".", person.LastName) AS PeopleName, client.ID as ClientID, person.ID as PersonID,vendor.ID as VendorID,  account.Name as AccountName,account.Type as AccountType, person_role.CompanyRoleID";
+
+		$selectQuery.=", IF(".$relationType."=credit, 'creditAccountType', account.Name) paymentAccountName";
+
+		//joins
+
+		$this->db->from(TABLE_INVOICE.' AS invoice');
+
+		$this->db->join(TABLE_JOB_BASE.' as jobbase', 'jobbase.EntityID = invoice.JobBaseEntityID', 'left');
+
+		$this->db->join(TABLE_JOB." AS job ", "job.JobBaseID = jobbase.ID and job.CompanyID = '".$this->session->userdata('CompanyID')."'", "left");
+
+		$this->db->join(TABLE_CLIENT.' AS clientjob', 'job.ClientID = clientjob.ID', 'left');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'invoice.EntityID = person.EntityID', 'left');
+
+		
+
+		(($relationType=='credit')?$this->db->join(TABLE_ACCOUNT.' AS account', 'invoice.Credit = account.Number'):$this->db->join(TABLE_ACCOUNT.' AS account', 'invoice.Debit = account.Number','left'));
+
+		$this->db->join(TABLE_PERSON_ROLE.' AS person_role', 'person_role.PersonID = person.ID', 'left');
+
+		$this->db->join(TABLE_VENDOR.' AS vendor', 'invoice.EntityID = vendor.EntityID', 'left');
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'invoice.EntityID = client.EntityID', 'left');
+
+		$this->db->join(TABLE_MISCELLANEOUS.' AS miscellaneous', 'invoice.EntityID = miscellaneous.EntityID', 'left');
+
+		
+
+		if($postData['invoice_id']){
+
+			$invoice_id=$postData['invoice_id'];
+
+			$jobBaseIntityId=$postData['jobBaseIntityId'];
+
+			$ParentID=$postData['ParentID'];
+
+			
+
+			if($postData['invoice_id']!='' && $postData['ParentID']!=''){
+
+				//$whereSearch= "invoice.DeletedBy is NULL and invoice.ID != '".$invoice_id."' AND ParentID='".$ParentID."'";
+
+				$whereSearch= "invoice.DeletedBy is NULL and InvoiceParentID='".$ParentID."' and EntityType = 'Invoice' ";
+
+				//invoice.ID != '".$invoice_id."' AND 
+
+			}else{
+
+				$whereSearch= "invoice.DeletedBy is NULL and invoice.ID = '".$invoice_id."'";
+
+			}
+
+
+
+		}else{/*
+
+			if($this->input->get('clear')!=1 && $this->input->get('deposit')!=1 && $this->input->get('payout')!=1){
+
+					$whereSearch = "payment.DeletedBy is NULL AND payment.EntityType!='PAY' ";
+
+			}
+
+			else if($this->input->get('deposit')==1){
+
+				$whereSearch = "payment.DeletedBy is NULL and payment.ParentID is NULL and payment.EntityType='DEP' ";
+
+			}
+
+			else if($this->input->get('payout')==1){
+
+				$whereSearch = "payment.DeletedBy is NULL and payment.EntityType='PAY' ";
+
+			}else{
+
+				$whereSearch = "payment.DeletedBy is NULL ";
+
+			}
+
+			if(isset($postData['name']) && $postData['name']!="") {	
+
+				$whereSearch.= " and jobbase.Name like '%".cleanStr($postData['name'])."%'";
+
+			}
+
+			if(isset($postData['keyword']) && $postData['keyword']!="") {
+
+				$whereSearch.= " and  client.FirstName like  '%".$postData['keyword']."%'";
+
+			}
+
+			
+
+			if(isset($postData['type']) && $postData['type']!="") {	
+
+				if($postData['type'] == COMPANY_ROLE_SALEPERSON) {
+
+					$whereSearch.= " and person_role.CompanyRoleID = '".COMPANY_ROLE_SALEPERSON."'";	
+
+				}
+
+				elseif($postData['type'] == COMPANY_ROLE_MANAGER) {
+
+					$whereSearch.= " and person_role.CompanyRoleID = '".COMPANY_ROLE_MANAGER."'";	
+
+				}
+
+				elseif($postData['type'] == COMPANY_ROLE_SUBCONTRACTOR) {					
+
+					$whereSearch.= " and person_role.CompanyRoleID = '".COMPANY_ROLE_SUBCONTRACTOR."'";
+
+				}
+
+				elseif($postData['type'] == COMPANY_ROLE_INSURANCEADJUSTER) {					
+
+					$whereSearch.= " and person_role.CompanyRoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."'";
+
+				}
+
+				elseif($postData['type'] == ROLE_VENDOR) {
+
+					$whereSearch.= " and payment.EntityID = vendor.EntityID";
+
+				}
+
+				elseif($postData['type'] == ROLE_MISCELLANEOUS) {				
+
+					$whereSearch.= " and payment.EntityID = miscellaneous.EntityID and  miscellaneous.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+				}		
+
+			}
+
+			if(isset($postData['job_no']) && $postData['job_no']!="") {		  
+
+				$whereSearch.= " and job.JobNumber like '%".$postData['job_no']."%'";			
+
+			}
+
+			if(isset($postData['jobnumber']) && $postData['jobnumber']!="") {			
+
+				$whereSearch.= " and job.JobNumber  =  '".$postData['jobnumber']."'";			
+
+			}
+
+			if(isset($postData['client_job']) && $postData['client_job']!="") {			
+
+				$whereSearch.=  " and ( (client.FirstName like '%".addslashes($postData['client_job'])."%') OR  (client.LastName like '%".addslashes($postData['client_job'])."%') OR (job.JobNumber like '%".addslashes($postData['client_job'])."%') OR (job.JobPreset like '%".addslashes($postData['client_job'])."%') OR  (CONCAT( job.JobPreset,  '-', job.JobNumber ) LIKE  '%".addslashes($postData['client_job'])."%') OR  (CONCAT( client.FirstName,' ', client.LastName ) LIKE  '%".addslashes($postData['client_job'])."%') ) and  client.DeletedBy is NULL ";
+
+
+
+			}
+
+			if(isset($postData['recipent_name']) && $postData['recipent_name']!="") {			
+
+				$whereSearch.= " and person.FirstName like '%".$postData['recipent_name']."%'";
+
+				$whereSearch.= " or client.FirstName like '%".$postData['recipent_name']."%'";
+
+				$whereSearch.= " or vendor.Name like '%".$postData['recipent_name']."%'";			
+
+			}
+
+			if(isset($postData['check_no']) && $postData['check_no']!="") {		
+
+				$whereSearch.=  " and payment.CheckNum like '%".$postData['check_no']."%'";			
+
+			}		
+
+			if((isset($postData['start_date']) && $postData['start_date']!="") && (isset($postData['end_date']) && $postData['end_date']!="") )   {
+
+				$whereSearch.= " and payment.Date between  '".date('m-d-Y',strtotime($postData['start_date']))."' and '".date('m-d-Y',strtotime(trim($postData['end_date'])))."'";
+
+			}	
+
+			if((isset($postData['amount_start']) && $postData['amount_start']!="") && (isset($postData['amount_end']) && $postData['amount_end']!="") )   {
+
+				$whereSearch.= " and payment.Amount between  '".$postData['amount_start']."' and '".$postData['amount_end']."'";
+
+			}
+
+			if(isset($postData['social_sec']) && $postData['social_sec']!="") {			
+
+				$whereSearch.= " and people.SocialSecurityNumber like '%".$postData['social_sec']."%'";			
+
+			}
+
+			if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+				$SearhRoleJob =  '';
+
+				$i = 1;
+
+				foreach($UserCompanyRoleList as $roleList){
+
+					if($i!=1){
+
+						$SearhRoleJob.= ' OR ';
+
+					}						
+
+					if($roleList['CompanyRoleID'] == COMPANY_ROLE_OWNER){
+
+						$SearhRoleJob.= "   ( payment.LocationID = '".$roleList['CompanyID']."')";
+
+					}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SALEPERSON){
+
+						$SearhRoleJob.= "  ( ( payment.LocationID = '".$roleList['CompanyID']."') and person.ID ='".$roleList['PersonID']."')";
+
+					}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_MANAGER){
+
+						$SearhRoleJob.= "  ( ( payment.LocationID = '".$roleList['CompanyID']."') and person_role.PersonID ='".$roleList['PersonID']."')";
+
+					}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_INSURANCEADJUSTER){
+
+						$SearhRoleJob.= "  (( payment.LocationID = '".$roleList['CompanyID']."') and insurance_adjuster.PersonID ='".$roleList['PersonID']."')";
+
+					}else {
+
+						$SearhRoleJob.= "   (payment.LocationID = '".$this->session->userdata('CompanyID')."')";
+
+										
+
+					}
+
+					$i++;	
+
+				}
+
+				if($SearhRoleJob!=""){
+
+					$SearhRoleJob = ' and ( '.$SearhRoleJob.' )';
+
+				}
+
+				$whereSearch.=$SearhRoleJob;
+
+			}
+
+			if($postData['undeposit_payment']!=1){
+
+				if(isset($AccountID) && $AccountID!="" && $AccountID!="All") {
+
+					switch($paymentAccountType){
+
+						case 'Expense':
+
+						case 'Asset':
+
+						$selectQuery.=", CASE ".$AccountID." WHEN payment.Credit THEN - payment.amount WHEN payment.Debit THEN payment.amount END as Amount";
+
+						break;
+
+						case 'Liability':
+
+						case 'Equity':
+
+						$selectQuery.=", CASE ".$AccountID." WHEN payment.Debit THEN - payment.amount WHEN payment.Credit THEN payment.amount END as Amount";
+
+
+
+					}
+
+					$whereSearch.= " and (payment.Debit = '".$AccountID."' or payment.Credit = '".$AccountID."')";
+
+				}
+
+			}
+
+			if(!isset($postData['payment_id'])){	
+
+				$whereSearch.= " and (payment.LocationID = '".$this->session->userdata('CompanyID')."' OR job.CompanyID = '".$this->session->userdata('CompanyID')."')";
+
+				
+
+			}*/
+
+		}
+
+		$string = rtrim($string,",");
+
+		if($string!=""){
+
+		$whereSearch.=" and invoice.ID NOT IN ($string)";
+
+		}
+
+		
+
+		//echo $whereSearch;
+
+		$this->db->select($selectQuery, false);
+
+		
+
+		$this->db->where($whereSearch);
+
+		if( $order_by != NULL ){
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+		}
+
+		$this->db->group_by('invoice.ID');
+
+		if($num != NULL || $offset != NULL)
+
+		{
+
+			$this->db->limit($num, $offset);
+
+			
+
+		}
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query()."<br><br>";
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	
+
+	
+
+	/**
+
+	* Function Name - getPaymentsById()
+
+	* Function Description  -   Get single Payment Details
+
+	*/	
+
+	public function getInvocieById($order_by = '',$invoiceID = null, $jobBaseIntityId = null,$paymentFrom = ''){
+
+	
+
+	
+
+		$resultArr = $this->getRecords(TABLE_INVOICE,array('ID'=>$invoiceID));
+
+		print_r($resultArr);die();
+
+		$postData['invoice_id'] = $invoiceID;
+
+		$postData['ParentID'] = $resultArr[0]["InvoiceParentID"];
+
+		
+
+		$postData['jobBaseIntityId'] = $jobBaseIntityId;
+
+		
+
+		//get credit and debit account
+
+		$this->db->select('Credit,Debit');
+
+		$query=$this->db->get_Where('invoice',array('ID'=>$invoiceID));
+
+		$AccountCredit=$query->row()->Credit;
+
+		$AccountDebit=$query->row()->Debit;
+
+		//return $this->getPayments('','','' ,$data,'',$AccountID);
+
+		$payment=$this->getInvoiceCreditDebit($offset,$num, $order_by,$postData,$AccountCredit,'credit');
+
+		//$paymentDebit=$this->getInvoiceCreditDebit($offset,$num, $order_by,$postData,$AccountDebit,'debit');
+
+		//$payments = array_unique(array_merge($paymentCredit, $paymentDebit));
+
+		
+
+		return $payment; 
+
+		
+
+		
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getFullInvocieDataById()
+
+	* Function Description  -   Get get Full Invocie Data By Id
+
+	*/	
+
+	public function getFullInvocieDataById($invoiceID = null){
+
+
+
+		$this->db->select("	invoice.ID,
+
+							invoice_child.Price,
+
+							invoice_child.ID,
+
+							invoice.JobBaseEntityID,
+
+							invoice.Date,			
+
+							invoice.Amount as subtotal,
+
+							invoice_child.Amount,
+
+							invoice_child.Desc,
+
+							invoice_child.Qty,
+
+							invoice_child.Per,
+
+							invoice_child.Code,
+
+							invoice.Email,
+
+							invoice.InvoiceNumber,
+
+							invoice.Note,
+
+							invoice.Tax,
+
+							invoice.Discount,
+
+							invoice.EntityID,
+
+							person.ID as PersonID,
+
+							person.FirstName,
+
+							person.LastName,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS Name,
+
+							invoice.InvoiceParentID,
+
+							invoice_child.InvoiceParentID
+
+		",false);
+
+		$this->db->from(TABLE_INVOICE.' AS invoice');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = invoice.EntityID', 'left');
+
+		$this->db->join(TABLE_INVOICE.' AS invoice_child', 'invoice_child.InvoiceParentID = invoice.ID', 'Inner');
+
+		/*$this->db->join(TABLE_VENDOR." AS vendor", "invoice.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "invoice.EntityID = client.EntityID ", "left");*/
+
+	
+
+		$whereSearch = "invoice.ID = '".$invoiceID."'";
+
+		$whereSearch.= " and invoice.DeletedBy is NULL";
+
+		$whereSearch.= " and invoice.EntityType = 'InvoiceTotal' ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('invoice.Date','Desc');
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query();die;
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+		
+
+	}
+
+
+
+
+
+	function deleteChildInvoices($invoice_id = null ){
+
+		if($invoice_id != null){			
+
+		   	$whereSearch = "invoice.InvoiceParentID = '".$invoice_id."'";
+
+			$whereSearch.= " and invoice.DeletedBy is NULL";
+
+			$whereSearch.= " and invoice.EntityType = 'Invoice' ";
+
+			$this->db->where($whereSearch);
+
+			$this->db->delete(TABLE_INVOICE);
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getInvoicePayment()
+
+	* Function Description  -  Get InsuranceAdjustor Payment according Job
+
+	*/
+
+	public function getInvoicePayment($jobbaseEntityId = null){
+
+		$this->db->select("	invoice.ID,
+
+							invoice.JobBaseEntityID,
+
+							invoice.Date,			
+
+							invoice.Amount,
+
+							invoice.Email,
+
+							invoice.InvoiceNumber,
+
+							invoice.Note,
+
+							invoice.EntityID,
+
+						
+
+							person.FirstName,
+
+							person.LastName,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS Name,
+
+							invoice.InvoiceParentID
+
+		",false);
+
+		$this->db->from(TABLE_INVOICE.' AS invoice');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = invoice.EntityID', 'left');
+
+		$this->db->join(TABLE_VENDOR." AS vendor", "invoice.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "invoice.EntityID = client.EntityID ", "left");
+
+	
+
+		$whereSearch = "invoice.JobBaseEntityID = '".$jobbaseEntityId."'";
+
+		$whereSearch.= " and invoice.DeletedBy is NULL";
+
+		$whereSearch.= " and invoice.EntityType = 'Invoice' ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('invoice.Date','Desc');
+
+		$query = $this->db->get();
+
+         
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	
+
+
+
+	/**
+
+	* Function Name - getNotesDetails()
+
+	* Function Description  -   Get Notes
+
+	*/
+
+	public function getNotesDetails($order_by = '',$jobID = null){
+
+		$this->db->select("job_note.jobID,
+
+								job_note.ID as noteID,
+
+								job_note.Note,
+
+								job_note.CreatedAt,
+
+								profile.FirstName,
+
+								profile.LastName,
+
+								
+
+								user.Username");
+
+
+
+		$this->db->from(TABLE_JOB_NOTE.' AS job_note',false);
+
+		$this->db->join(TABLE_USER.' AS user', 'user.ID = job_note.CreatedBy', 'left');
+
+		$this->db->join(TABLE_PROFILE.' AS profile', 'user.ID = profile.UserID', 'left');
+
+		$this->db->where( array('job_note.jobID'=>$jobID,'job_note.DeletedBy'=>NULL));
+
+		if( $order_by != NULL ){
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+		}
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query();die;
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getPaymentNotesDetails()
+
+	* Function Description  -   Get Notes
+
+	*/
+
+	public function getPaymentNotesDetails($paymentID = null){
+
+		$this->db->select("payment.ID as noteID,payment.Note,payment.CreatedAt,user.Username");
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_USER.' AS user', 'user.ID = payment.CreatedBy', 'left');
+
+		$this->db->where( array('payment.ID'=>$paymentID,'payment.DeletedBy'=>NULL));		
+
+		$query = $this->db->get();		
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+
+
+		}
+
+	}
+
+
+
+	/**
+
+	* Function Name - getDocuments()
+
+	* Function Description  -   Get Documents
+
+	*/
+
+	public function getDocuments($JobId = null){
+
+		$this->db->select("job_document.jobID ,job_document.ID as DocumentID,job_document.Name as DocumentName,job_document.CreatedAt,user.Username,document.Filepath");
+
+		$this->db->from(TABLE_JOB_DOCUMENT.' AS job_document');
+
+		$this->db->join(TABLE_USER.' AS user', 'user.ID = job_document.CreatedBy', 'left');
+
+		$this->db->join(TABLE_DOCUMENT.' AS document', 'document.ID = job_document.DocumentID', 'inner');
+
+		$this->db->where( array('job_document.jobID'=>$JobId,'job_document.DeletedBy'=>NULL) );
+
+		$query = $this->db->get();
+
+		
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+
+
+	/**
+
+	* Function Name - getInvoices()
+
+	* Function Description  -   Get Invoices for jobview page
+
+	*/
+
+	
+
+	/*  
+
+		@Developer: Ahan
+
+		@Method: from jobmodel.php
+
+		@Params: 
+
+		@Creation Date: 12/8/2018
+
+		@Description: add condition for estimants
+
+	*/
+
+	/*  
+
+		@Developer: Ahan
+
+		@Method: from jobpayment.php
+
+		@Params: 
+
+		@Creation Date: 1/31/2019
+
+		@Description: select extra parameters and table join
+		@modufy query on 24-09-2019 add added  payment.LocationID = '".$CompanyID."'
+		(SELECT sum(payment.Amount) from payment where payment.InvoiceID = invoice.InvoiceNumber) as DepositAmount,
+
+	*/
+
+	
+
+	public function getInvoices($JobId = null, $CompanyID = NULL, $InvoiceNumber = NULL, $fromDate = NULL, $toDate = NULL){
+
+		$this->db->select("	invoice.ID,
+
+							invoice.JobBaseEntityID,
+
+							invoice.Date,			
+
+							invoice.Amount,
+
+							invoice.Tax,
+
+							invoice.Discount,
+
+							invoice.Email,
+
+							invoice.InvoiceNumber,
+
+							invoice.Note,
+
+							invoice.EntityID,
+
+						
+
+							person.FirstName,
+
+							person.LastName,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS Name,
+
+							CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,
+
+							vendor.Name AS VendorName,
+
+							invoice.InvoiceParentID,
+
+							(SELECT sum(payment.Amount) from payment where payment.InvoiceID = invoice.InvoiceNumber and payment.LocationID = '".$CompanyID."') as DepositAmount,
+
+							job.JobBaseID
+
+		",false);
+
+		$this->db->from(TABLE_INVOICE.' AS invoice');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = invoice.EntityID', 'left');
+
+		$this->db->join(TABLE_VENDOR." AS vendor", "invoice.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "invoice.EntityID = client.EntityID ", "left");
+
+		$this->db->join(TABLE_JOB." AS job", "invoice.JobID = job.ID ", "left");
+
+	
+
+		/*$whereSearch = "invoice.JobID = '".$JobId."'";
+
+		$whereSearch.= " and invoice.DeletedBy is NULL";
+
+		$whereSearch.= " and invoice.LocationID = '".$CompanyID."'";
+
+		$whereSearch.= " and invoice.EntityType = 'InvoiceTotal' ";
+
+		$this->db->where($whereSearch);*/
+
+
+
+		
+
+		/*	
+
+			@Developer: Ahan
+
+			@Method: jobmodel.php(model)
+
+			@Params: 
+
+			@Creation Date: 12/8/2018
+
+			@Description: delete condition "invoice.JobID'=>$JobId" from where condition
+
+		*/
+
+		//$this->db->where(array('invoice.JobID'=>$JobId,'invoice.DeletedBy'=>NULL,'invoice.LocationID' =>$CompanyID,'invoice.EntityType'=>'InvoiceTotal'));
+
+		$this->db->where(array('invoice.DeletedBy'=>NULL,'invoice.LocationID' =>$CompanyID,'invoice.EntityType'=>'InvoiceTotal'));
+
+		$this->db->where(array('invoice.InvType'=>'Invoice'));
+
+		
+
+		if(!empty($InvoiceNumber)){
+
+			$this->db->where(array('invoice.InvoiceNumber' => $InvoiceNumber));	
+
+		}
+
+		
+
+		
+
+		/*  
+
+			@Developer: Ahan
+
+			@Method: from jobmodel.php
+
+			@Params: fromDate, toDate 
+
+			@Creation Date: 2/1/2019
+
+			@Description: worked on invoice report date filters conditions.
+
+		*/
+
+		if(!empty($fromDate) && !empty($toDate)){
+
+			//$this->db->where('invoice.CreatedAt >=', date($this->config->item('sitedatedbrev'), strtotime($fromDate)));
+
+						 
+
+			 $this->db->where('date(invoice.CreatedAt) BETWEEN "'. date($this->config->item('sitedatedbrev'), strtotime($fromDate)). '" and "'. date($this->config->item('sitedatedbrev'), strtotime($toDate)).'"');
+
+		}
+
+		
+
+		// if(!empty($toDate)){
+
+			// $this->db->where('invoice.CreatedAt <=', date($this->config->item('sitedatedbrev'), strtotime($toDate)));
+
+		// }
+
+
+
+
+
+
+
+		$this->db->order_by('invoice.ID','Desc');
+
+		$query = $this->db->get();
+
+		
+
+		//echo $this->db->last_query()."<br><br>";
+
+		
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+
+
+	}
+
+	
+
+	
+
+	
+
+	/**
+
+	* Function Name - getEstimants()
+
+	* Function Description  -   Get Estimants for jobview page
+
+	*/
+
+	/*  
+
+		@Developer: Ahan
+
+		@Method: from jobmodel.php
+
+		@Params: 
+
+		@Creation Date: 1/8/2019
+
+		@Description: Function to get Estimants
+
+	*/
+
+	
+
+	public function getEstimants($JobId = null, $CompanyID = NULL, $InvoiceNumber = NULL, $fromDate = NULL, $toDate = NULL){
+
+		$this->db->select("	invoice.ID,
+
+							invoice.JobBaseEntityID,
+
+							invoice.Date,			
+
+							invoice.Amount,
+
+							invoice.Tax,
+
+							invoice.Discount,
+
+							invoice.Email,
+
+							invoice.InvoiceNumber,
+
+							invoice.Note,
+
+							invoice.EntityID,
+
+						
+
+							person.FirstName,
+
+							person.LastName,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS Name,
+
+							CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,
+
+							vendor.Name AS VendorName,
+
+							invoice.InvoiceParentID,
+
+							job.JobBaseID
+
+		",false);
+
+		$this->db->from(TABLE_INVOICE.' AS invoice');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = invoice.EntityID', 'left');
+
+		$this->db->join(TABLE_VENDOR." AS vendor", "invoice.EntityID = vendor.EntityID ", "left");
+
+		$this->db->join(TABLE_CLIENT." AS client", "invoice.EntityID = client.EntityID ", "left");
+
+		$this->db->join(TABLE_JOB." AS job", "invoice.JobID = job.ID ", "left");
+
+	
+
+		/*$whereSearch = "invoice.JobID = '".$JobId."'";
+
+		$whereSearch.= " and invoice.DeletedBy is NULL";
+
+		$whereSearch.= " and invoice.LocationID = '".$CompanyID."'";
+
+		$whereSearch.= " and invoice.EntityType = 'InvoiceTotal' ";
+
+		$this->db->where($whereSearch);*/
+
+
+
+		
+
+		/*	
+
+			@Developer: Ahan
+
+			@Method: jobmodel.php(model)
+
+			@Params: 
+
+			@Creation Date: 12/8/2018
+
+			@Description: delete condition "invoice.JobID'=>$JobId" from where condition
+
+		*/
+
+		//$this->db->where(array('invoice.JobID'=>$JobId,'invoice.DeletedBy'=>NULL,'invoice.LocationID' =>$CompanyID,'invoice.EntityType'=>'InvoiceTotal'));
+
+		$this->db->where(array('invoice.DeletedBy'=>NULL,'invoice.LocationID' =>$CompanyID,'invoice.EntityType'=>'InvoiceTotal'));
+
+		$this->db->where(array('invoice.InvType'=>'Estiment'));
+
+		if(!empty($InvoiceNumber)){
+
+			$this->db->where(array('invoice.InvoiceNumber' => $InvoiceNumber));	
+
+		}
+
+		
+
+		/*  
+
+			@Developer: Ahan
+
+			@Method: from jobmodel.php
+
+			@Params: fromDate, toDate 
+
+			@Creation Date: 2/1/2019
+
+			@Description: worked on estimant report date filters conditions.
+
+		*/
+
+		if(!empty($fromDate)){
+
+			$this->db->where('invoice.CreatedAt >=', date($this->config->item('sitedatedbrev'), strtotime($fromDate)));
+
+		}
+
+		
+
+		if(!empty($toDate)){
+
+			$this->db->where('invoice.CreatedAt <=', date($this->config->item('sitedatedbrev'), strtotime($toDate)));
+
+		}
+
+
+
+
+
+		$this->db->order_by('invoice.ID','Desc');
+
+		$query = $this->db->get();
+
+		
+
+		//echo $this->db->last_query()."<br><br>";
+
+		
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+
+
+	}
+
+	
+
+	
+
+	/**
+
+	* Function Name - getDocumentById()
+
+	* Function Description  -   Get Documents
+
+	*/
+
+
+
+	public function getDocumentById($documentId = null){
+
+		$this->db->select("ID,Name");
+
+		$this->db->from(TABLE_JOB_DOCUMENT.' AS job_document');
+
+		$this->db->where( array('job_document.ID'=>$documentId) );
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->first_row('array');
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+
+
+	/**
+
+	* Function Name - getJobAddress()
+
+	* Function Description  -   JobAddress
+
+	*/
+
+
+
+	public function getJobAddress($AddressId = null){
+
+		$this->db->select("ID,AddressLine1");
+
+		$this->db->from(TABLE_ADDRESS.' AS address');
+
+		$this->db->where( array('address.ID'=>$AddressId) );
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->first_row('array');
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+
+
+	/**
+
+
+
+	* Function Name - getInsuranceCompanyById()
+
+
+
+	* Function Description  -   Get Company Name
+
+
+
+	*/
+
+
+
+	public function getInsuranceCompanyById($AdjusterId = null){
+
+
+
+		$this->db->select("insurancecompany.Name");
+
+
+
+		$this->db->from(TABLE_INSURANCE_ADJUSTER.' AS insuranceadjuster');
+
+
+
+		$this->db->join(TABLE_INSURANCE_COMPANY.' AS insurancecompany', 'insurancecompany.ID = insuranceadjuster.InsuranceCompanyID', 'inner');
+
+		$this->db->where( array('insuranceadjuster.PersonID'=>$AdjusterId) );
+
+
+
+		$query = $this->db->get();
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->first_row('array');
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+
+
+	/**
+
+
+
+	* Function Name - getJobUserList()
+
+
+
+	* Function Description  -   Get User list of Job
+
+
+
+	*/
+
+
+
+	public function getJobUserList($companyID = ''){
+
+
+
+		$this->db->select("user.ID,companyuser.CompanyID,companyuser.UserID,company.Name  as CompanyName,user_role.Name as UserRole,user.CreatedAt,user.Username,user.CategoryID,user.UserRoleID,business_card_categories.Name as CategoryName");
+
+
+
+		$this->db->from(TABLE_USER.' AS user');
+
+
+
+		$this->db->join(TABLE_COMPANY_USER.' AS companyuser', 'companyuser.UserID = user.ID', 'inner');
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'company.ID = companyuser.CompanyID', 'inner');
+
+
+
+		$this->db->join(TABLE_USER_ROLE.' AS user_role', 'user_role.ID = user.UserRoleID', 'inner');
+
+
+
+		$this->db->join(TABLE_BUSINESS_CARD_CATEGORIES.' AS business_card_categories', 'business_card_categories.ID = user.CategoryID', 'left');
+
+		$whereSearch = "user.DeletedBy is NULL   ";
+
+
+
+		$whereSearch.= " and company.ID = '".$companyID."'";
+
+
+
+		$this->db->where($whereSearch);
+
+
+
+		//$this->db->where( array('client.DeletedBy'=>NULL) );
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}
+
+		$this->db->group_by('user.ID');
+
+		$query = $this->db->get();
+
+
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+	/**
+
+	* Function Name - getAllJobDocument()
+
+	* Function Description  -   Get All Jobs Documents With Searching and Sorting
+
+	*/
+
+	public function getAllJobDocument($offset = '',$num = '', $order_by = '',$postData = null){
+
+		$this->db->select("job_document.Name as document_name,job_document.id as document_id,
+
+		job.id as JobID,
+
+		jobbase.id as JobBaseID,
+
+		job.JobNumber,
+
+		job.JobPreset,
+
+		jobbase.Name as JobName,
+
+		client.FirstName as ClientName,
+
+		document.Filepath as Filepath
+
+		",false);
+
+		$this->db->from(TABLE_JOB_DOCUMENT.' AS job_document');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job_document.JobID = job.ID', 'inner');
+
+		$this->db->join(TABLE_DOCUMENT.' AS document', 'document.ID = job_document.DocumentID', 'left');
+
+		$this->db->join(TABLE_JOB_BASE.' as jobbase', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'left');
+
+		$whereSearch = "job_document.DeletedBy is NULL ";
+
+		
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+				$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+		}
+
+
+
+		if(isset($postData['job_name']) && $postData['job_name']!="") {	
+
+			$whereSearch.= " and jobbase.Name like '%".cleanStr($postData['job_name'])."%'";	
+
+
+
+		}
+
+
+
+		if(isset($postData['document_name']) && $postData['document_name']!="") {	
+
+
+
+			$whereSearch.= " and job_document.Name like '%".cleanStr($postData['document_name'])."%'";	
+
+
+
+		}
+
+
+
+		if(isset($postData['job_number']) && $postData['job_number']!="") {	
+
+
+
+			$whereSearch.= " and job.JobNumber like '%".$postData['job_number']."%'";	
+
+
+
+		}
+
+
+
+		if(isset($postData['search_date']) && $postData['search_date']!="") {
+
+
+
+			$whereSearch.= " and DATE(job_document.CreatedAt) like '%".date($this->config->item('sitedatedbrev'),strtotime($postData['search_date']))."'";
+
+
+
+		}
+
+
+
+		$this->db->where($whereSearch);
+
+
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}
+
+
+
+		if($num != NULL || $offset != NULL){
+
+
+
+			$this->db->limit($num, $offset);
+
+
+
+		}	
+
+
+
+		$query = $this->db->get();
+
+
+
+		//echo $this->db->last_query()."<br><br>";
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+	/**
+
+
+
+	* Function Name - getAllCompanyDocument()
+
+
+
+	* Function Description  -   Get All Company Documents With Searching and Sorting
+
+
+
+	*/
+
+
+
+	public function getAllCompanyDocument($offset = '',$num = '', $order_by = '',$postData = null){
+
+
+
+		$this->db->select("
+
+
+
+		CompanyDocument.Name as document_name,
+
+
+
+		CompanyDocument.id as document_id,
+
+
+
+		company.Name as  CompanyName
+
+
+
+		",false);
+
+
+
+		$this->db->from(TABLE_COMPANY_DOCUMENT.' AS CompanyDocument');
+
+
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'CompanyDocument.CompanyID = company.ID', 'left');
+
+
+
+		$whereSearch = "CompanyDocument.DeletedBy is NULL ";
+
+
+
+		if(isset($postData['company_name']) && $postData['company_name']!="") {	
+
+
+
+			$whereSearch.= " and company.Name like '%".cleanStr($postData['company_name'])."%'";	
+
+
+
+		}
+
+
+
+		if(isset($postData['document_name']) && $postData['document_name']!="") {	
+
+
+
+			$whereSearch.= " and CompanyDocument.Name like '%".cleanStr($postData['document_name'])."%'";	
+
+
+
+		}
+
+
+
+		if(isset($postData['search_date']) && $postData['search_date']!="") {
+
+
+
+			$whereSearch.= " and DATE(CompanyDocument.CreatedAt) like '%".date($this->config->item('sitedatedbrev'),strtotime($postData['search_date']))."'";
+
+
+
+		}
+
+
+
+		$this->db->where($whereSearch);
+
+
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}
+
+
+
+		if($num != NULL || $offset != NULL){
+
+
+
+			$this->db->limit($num, $offset);
+
+
+
+		}
+
+
+
+		$query = $this->db->get();
+
+
+
+		//echo $this->db->last_query()."<br><br>";
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+	/**
+
+
+
+	* Function Name - getClientJobs()
+
+
+
+	* Function Description  -   Get user Jobs Details With Searching and Sorting
+
+	*/
+
+
+
+	public function getClientJobs($order_by = '',$ClientID = null){ 
+
+
+
+		    $this->db->select("jobbase.Name,
+
+
+
+								job.ID as JOBID,
+
+
+
+								jobbase.PaymentSettingsID,
+
+
+
+								jobbase.ContractAmount,
+
+
+
+								jobbase.FixedLeadCost,
+
+
+
+								jobbase.GrossLeadCostPercentage,
+
+								jobbase.Permit,
+
+
+
+								job.ClaimNumber,
+
+
+
+								paymentsettings.CommissionOnProfit,
+
+
+
+								paymentsettings.CommissionOnGross,
+
+
+
+								paymentsettings.ManagementFee,
+
+
+
+								paymentsettings.OverheadCosts,
+
+
+
+								paymentsettings.DrawOnClientPayments,
+
+
+
+								paymentsettings.DrawOnContractAmount,
+
+
+
+								job.JobNumber,
+
+								job.JobBaseID,
+
+
+
+								job.CompanyID,
+
+
+
+								jobbase.SalespersonID,
+
+
+
+								job.ManagerID,job.ClientID,
+
+
+
+								job.CapDate,
+
+
+
+								job.InsuranceAdjusterID,				
+
+
+
+								person_for_sales.FirstName,
+
+
+
+								person_for_sales.LastName,
+
+
+
+								person_for_manager.FirstName,
+
+
+
+								person_for_manager.LastName,
+
+
+
+								CONCAT(person_for_sales.FirstName, ' ', person_for_sales.LastName) AS SalePersonName,
+
+
+
+								CONCAT(person_for_manager.FirstName, ' ', person_for_manager.LastName) AS ManagerName,
+
+
+
+                                client.FirstName AS ClientName,
+
+
+
+		",false);
+
+
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'job.CompanyID = company.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_SALESPERSON.' AS salesperson', 'jobbase.SalespersonID = salesperson.ID', 'left');
+
+
+
+		$this->db->join(TABLE_PERSON.' AS person_for_sales', 'jobbase.SalespersonID = person_for_sales.ID ', 'left');
+
+
+
+		$this->db->join(TABLE_PERSON.' as person_for_manager', 'job.ManagerID = person_for_manager.ID ', 'left');
+
+
+
+		$this->db->join(TABLE_PAYMENT_SETTINGS.' AS paymentsettings', 'paymentsettings.ID = jobbase.PaymentSettingsID', 'left');
+
+
+
+		$this->db->where( array('job.ClientID'=>$ClientID,'jobbase.DeletedBy'=>NULL) );
+
+
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}
+
+
+
+		$query = $this->db->get();
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+
+
+	/**
+
+
+
+	* Function Name - getjobsByClientID()
+
+
+
+	* Function Description  -   Get Jobs Detail By Client ID
+
+
+
+	*/
+
+
+
+	public function getjobsByClientID($order_by = '',$ClientID = null){ 
+
+		/* scenario.JobID as scenarioJobID,scenario.JobBaseID as scenarioJobBaseID,*/
+
+
+
+		$this->db->select(" 	jobbase.Name,
+
+
+
+								(SELECT sum(Amount) FROM ".TABLE_PAYMENT."  WHERE DeletedBy is NULL) As ClientPayment,
+
+
+
+								(SELECT count(PersonID) FROM ".TABLE_JOB_ASSIGNMENT."  WHERE JobID = job.ID AND RoleID = '".COMPANY_ROLE_SALEPERSON."') As SalesPersonCount,								jobbase.PaymentSettingsID,jobbase.ContractAmount,jobbase.CreatedAt,jobbase.FixedLeadCost,jobbase.GrossLeadCostPercentage,jobbase.Permit,
+
+
+
+								jobbase.EntityID,jobbase.Name as JobbaseName,job.JobNumber,job.ID as JoBID,								job.JobBaseID,job.CompanyID,job.ClaimNumber,jobbase.SalespersonID,
+
+
+
+								job.ManagerID,job.ClientID,job.JobStatus_ID,job.CapDate,
+
+
+
+								
+
+
+
+								job_note.Note,
+
+
+
+								CONCAT(job_assign_salesperson.FirstName, ' ', job_assign_salesperson.LastName) AS SalePersonName,
+
+
+
+                                CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,jobstatus.Name as JobStatusName	
+
+
+
+
+
+		",false);
+
+
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_JOB_STATUS.' AS jobstatus', 'job.JobStatus_ID = jobstatus.ID', 'left');
+
+
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID', 'left');
+
+
+
+		$this->db->join(TABLE_PERSON.' AS job_assign_salesperson', 'job_assignment.PersonID = job_assign_salesperson.ID  and job_assignment.RoleID = '.COMPANY_ROLE_SALEPERSON.' and job_assignment.JobID = job.ID ', 'left');	
+
+
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'job.CompanyID = company.ID', 'inner');		
+
+
+
+		//$this->db->join(TABLE_SCENARIO.' AS scenario', 'scenario.JobID = job.ID  ', 'left');	
+
+
+
+
+
+		$this->db->join(TABLE_JOB_NOTE.' AS job_note', 'job_note.JobID = job.ID and job_note.DeletedBy is NULL  ', 'left');
+
+
+
+		$this->db->where( array('job.ClientID'=>$ClientID,'jobbase.DeletedBy'=>NULL) );
+
+
+
+		$this->db->group_by('job.ID'); 
+
+
+
+		$query = $this->db->get();
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+		$this->db->where( array('job.ClientID'=>$ClientID) );
+
+
+
+	}
+
+
+
+   
+
+   /**
+
+
+
+	* Function Name - getCountLeadJob()
+
+
+
+	* Function Description  -   Count Lead Job Count accdoing user.
+
+
+
+	*/
+
+
+
+	public function getCountLeadJob($UserCompanyRoleList = null){
+
+		$this->db->select("job.ID",false);
+
+
+
+		$this->db->from(TABLE_JOB.' as job');
+
+
+
+		$this->db->join(TABLE_JOB_BASE.' AS jobbase', 'job.JobBaseID = jobbase.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID', 'left');
+
+
+
+		$this->db->join(TABLE_SCENARIO.' AS scenario', 'scenario.JobID = job.ID  ', 'left');
+
+
+
+		$this->db->join(TABLE_INSURANCE_ADJUSTER.' as insuranceadjuster', 'job.InsuranceAdjusterID = insuranceadjuster.ID', 'left');
+
+
+
+		$whereSearch = "jobbase.DeletedBy is NULL and  scenario.JobID  is NULL   ";
+
+
+
+		$whereSearch.= " and  job.JobStatus_ID = '".JOB_STATUS_LEAD."'";		
+
+
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			if($this->session->userdata('UserRoleID')==(USER_ROLE_PROFESSIONAL_USER || USER_ROLE_FREE_PROFESSIONAL)) {	
+
+
+
+
+
+				$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+			}else {
+
+						
+
+				if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+					$SearhRoleJob =  '';
+
+					$i = 1;
+
+					foreach($UserCompanyRoleList as $roleList){
+
+						if($i!=1){
+
+							$SearhRoleJob.= ' OR ';
+
+						}						
+
+						if($roleList['CompanyRoleID'] == COMPANY_ROLE_OWNER){
+
+
+
+
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SALEPERSON){
+
+
+
+
+
+							$SearhRoleJob.= "  ( job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' )";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_MANAGER){
+
+
+
+
+
+							/*$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )";*/
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  
+
+								(
+
+									(job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )
+
+									OR
+
+									(job_assignment.PersonID IN ((select EmployeeID from manager_relationship Where ManagerID = '".$roleList['PersonID']."' and RoleID = '".COMPANY_ROLE_SALEPERSON."'))
+
+									)
+
+								)
+
+							)";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_INSURANCEADJUSTER){
+
+
+
+
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."' )";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SUBCONTRACTOR){
+
+
+
+
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SUBCONTRACTOR."' )";
+
+
+
+
+
+						}else {
+
+
+
+
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+
+
+
+
+							
+
+
+
+
+
+						}
+
+					$i++;	
+
+					}
+
+					if($SearhRoleJob!=""){
+
+						$SearhRoleJob = 'and ( '.$SearhRoleJob.' )';
+
+					}
+
+					
+
+					$whereSearch.=$SearhRoleJob;	
+
+					//pr($UserCompanyRoleList);die;
+
+				}			
+
+			}
+
+		}
+
+
+
+
+
+		$this->db->where($whereSearch);
+
+
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}
+
+
+
+		$this->db->group_by('job.ID');
+
+
+
+		$query = $this->db->get();
+
+
+
+		//echo $this->db->last_query()."<br><br>";die;
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->num_rows();
+
+
+
+		}else{
+
+
+
+			return 0;
+
+
+
+		}
+
+
+
+	}
+
+
+
+
+
+	/**
+
+
+
+	* Function Name - getCountCappedJob()
+
+
+
+	* Function Description  -   Count Capped Jobs.
+
+
+
+	*/
+
+
+
+	public function getCountCappedJob($UserCompanyRoleList = null){
+
+
+
+		$this->db->select("job.ID",false);
+
+
+
+		$this->db->from(TABLE_JOB.' as job');
+
+
+
+		$this->db->join(TABLE_JOB_BASE.' AS jobbase', 'job.JobBaseID = jobbase.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID', 'left');
+
+
+
+		$this->db->join(TABLE_SCENARIO.' AS scenario', 'scenario.JobID = job.ID  ', 'left');
+
+
+
+		$whereSearch = "jobbase.DeletedBy is NULL and  scenario.JobID  is NULL   ";
+
+
+
+		$whereSearch.= " and  job.JobStatus_ID = '".JOB_STATUS_CAPPED."'";
+
+
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			if($this->session->userdata('UserRoleID')==(USER_ROLE_PROFESSIONAL_USER || USER_ROLE_FREE_PROFESSIONAL)) {	
+
+
+
+
+
+				$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+			}else {
+
+							
+
+				if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+					$SearhRoleJob =  '';
+
+					$i = 1;
+
+					foreach($UserCompanyRoleList as $roleList){
+
+						if($i!=1){
+
+							$SearhRoleJob.= ' OR ';
+
+						}						
+
+						if($roleList['CompanyRoleID'] == COMPANY_ROLE_OWNER){
+
+
+
+
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SALEPERSON){
+
+
+
+
+
+							$SearhRoleJob.= "  ( job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' )";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_MANAGER){
+
+
+
+
+
+							/*$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )";*/
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  
+
+								(
+
+									(job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )
+
+									OR
+
+									(job_assignment.PersonID IN ((select EmployeeID from manager_relationship Where ManagerID = '".$roleList['PersonID']."' and RoleID = '".COMPANY_ROLE_SALEPERSON."'))
+
+									)
+
+								)
+
+							)";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_INSURANCEADJUSTER){
+
+
+
+
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."' )";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SUBCONTRACTOR){
+
+
+
+
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SUBCONTRACTOR."' )";
+
+
+
+
+
+						}else {
+
+
+
+
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+
+
+
+
+							
+
+
+
+
+
+						}
+
+					$i++;	
+
+					}
+
+					if($SearhRoleJob!=""){
+
+						$SearhRoleJob = 'and ( '.$SearhRoleJob.' )';
+
+					}
+
+					
+
+					$whereSearch.=$SearhRoleJob;	
+
+					//pr($UserCompanyRoleList);die;
+
+				}			
+
+			}
+
+		}
+
+		$this->db->group_by('job.ID');
+
+
+
+		$this->db->where($whereSearch);
+
+
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}
+
+
+
+		$query = $this->db->get();
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->num_rows();
+
+
+
+		}else{
+
+
+
+			return 0;
+
+
+
+		}
+
+	}
+
+	/**
+
+	* Function Name - getCountActiveJob()
+
+	* Function Description  -   Count Active Job List
+
+	*/
+
+	public function getCountActiveJob($UserCompanyRoleList = null){
+
+		$this->db->select("job.ID",false);
+
+		$this->db->from(TABLE_JOB.' as job');
+
+		$this->db->join(TABLE_JOB_BASE.' AS jobbase', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID', 'left');			
+
+		$this->db->join(TABLE_SCENARIO.' AS scenario', 'scenario.JobID = job.ID  ', 'left');
+
+		$whereSearch = "jobbase.DeletedBy is NULL and  scenario.JobID  is NULL   ";
+
+		$activeJobListStatus = $this->config->item('activeJobListStatus');		$activeJobStatusID = '';
+
+		foreach($activeJobListStatus as $key=>$value){
+
+			$activeJobStatusID.=$value.',';
+
+		}
+
+		$activeJobStatusID = rtrim($activeJobStatusID,',');
+
+		$whereSearch.= " and  job.JobStatus_ID  IN (".$activeJobStatusID.")";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			if($this->session->userdata('UserRoleID')==(USER_ROLE_PROFESSIONAL_USER || USER_ROLE_FREE_PROFESSIONAL)) {
+
+				$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+			}else {
+
+							
+
+				if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+					$SearhRoleJob =  '';
+
+					$i = 1;
+
+					foreach($UserCompanyRoleList as $roleList){
+
+						if($i!=1){
+
+							$SearhRoleJob.= ' OR ';
+
+						}						
+
+						if($roleList['CompanyRoleID'] == COMPANY_ROLE_OWNER){
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SALEPERSON){
+
+							$SearhRoleJob.= "  ( job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' )";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_MANAGER){
+
+							/*$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )";*/
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  
+
+								(
+
+									(job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )
+
+									OR
+
+									(job_assignment.PersonID IN ((select EmployeeID from manager_relationship Where ManagerID = '".$roleList['PersonID']."' and RoleID = '".COMPANY_ROLE_SALEPERSON."'))
+
+									)
+
+								)
+
+							)";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_INSURANCEADJUSTER){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."' )";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SUBCONTRACTOR){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SUBCONTRACTOR."' )";
+
+						}else {
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+						}
+
+					$i++;	
+
+					}
+
+					if($SearhRoleJob!=""){
+
+						$SearhRoleJob = 'and ( '.$SearhRoleJob.' )';
+
+					}
+
+					
+
+					$whereSearch.=$SearhRoleJob;	
+
+					//pr($UserCompanyRoleList);die;
+
+				}			
+
+			}
+
+		}
+
+		$this->db->where($whereSearch);
+
+		if( $order_by != NULL ){
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+		}
+
+		$this->db->group_by('job.ID');
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query()."<br><br>";die;
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->num_rows();
+
+		}else{
+
+			return 0;
+
+		}
+
+	}
+
+
+
+	/**
+
+	* Function Name - getJobBaseInfo()
+
+	* Function Description  -   Get Job  Detail By JobBaseID
+
+	*/
+
+	public function getJobBaseInfo($JobBaseID = null){
+
+		$this->db->select("jobbase.Name,jobbase.PaymentSettingsID,jobbase.ContractAmount,jobbase.FixedLeadCost,jobbase.GrossLeadCostPercentage,jobbase.Permit,job.CapDate,job.ClaimNumber,jobbase.EntityID,job.JobNumber,job.ID as JobID,job.JobBaseID,job.CompanyID,job.ClientID,job.InsuranceAdjusterID,CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,client.Email as ClientEmail,jobbase.SalespersonID,job.ManagerID,job.CapDate,paymentsettings.CommissionOnProfit,paymentsettings.CommissionOnGross,paymentsettings.ManagementFee,paymentsettings.OverheadCosts,paymentsettings.DrawOnClientPayments,paymentsettings.DrawOnContractAmount",false);
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$this->db->join(TABLE_PAYMENT_SETTINGS.' AS paymentsettings', 'jobbase.PaymentSettingsID = paymentsettings.ID ', 'inner');
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+		$this->db->join(TABLE_SALESPERSON.' AS salesperson', 'jobbase.SalespersonID = salesperson.ID', 'left');	
+
+		$whereSearch = "jobbase.DeletedBy is NULL and jobbase.ID =  '".$JobBaseID."'";
+
+		$this->db->where($whereSearch);
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query();
+
+		//echo "<br>"; die;
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	/**
+
+	* Function Name - autoGenerateJobNumber()
+
+	* Function Description  -   Generate JobNumber
+
+	*/
+
+	public function autoGenerateJobNumber(){
+
+		//$job_query = $this->db->query("SELECT MAX(JobNumber) AS JobNumber FROM ".TABLE_JOB);
+
+		$job_query = $this->db->query(" SELECT max(job.JobNumber) as JobNumber,company.StartingJobNumber FROM (`company` as company) LEFT JOIN `job` AS job ON `job`.`CompanyID`=`company`.`ID`   where company.ID = '".$this->session->userdata('CompanyID')."'");
+
+		$job_info =  $job_query->first_row('array');
+
+		//echo $this->db->last_query();
+
+		//pr($job_info);die;
+
+		if($job_info['JobNumber'] == NULL){
+
+			$JobNumber = $job_info['StartingJobNumber'];
+
+			return 	sprintf('%03d',$JobNumber);
+
+		}elseif($job_info['JobNumber'] > $job_info['StartingJobNumber'] ){
+
+			$JobNumber = $job_info['JobNumber'];
+
+			return 	sprintf('%03d',$JobNumber+1);
+
+		}elseif($job_info['StartingJobNumber'] > $job_info['JobNumber']){
+
+			$JobNumber = $job_info['StartingJobNumber'];
+
+			return 	sprintf('%03d',$JobNumber);
+
+		}elseif($job_info['StartingJobNumber'] == $job_info['JobNumber']){
+
+			$JobNumber = $job_info['StartingJobNumber'];
+
+			return 	sprintf('%03d',$JobNumber+1);
+
+		}else {
+
+			$JobNumber = $job_info['JobNumber'];
+
+			return 	sprintf('%03d',$JobNumber+1);
+
+		}
+
+
+
+	}
+
+
+
+	/**
+
+	* Function Name - autoGenerateInvoiceNumber()
+
+	* Function Description  -   Generate InvoiceNumber
+
+	*/
+
+	public function autoGenerateInvoiceNumber(){
+
+		$invoice_query = $this->db->query("SELECT max(invoice.InvoiceNumber) as InvoiceNumber FROM invoice where invoice.LocationID = '".$this->session->userdata('CompanyID')."'");
+
+		$invoice_info =  $invoice_query->first_row('array');
+
+		
+
+		if($invoice_info['InvoiceNumber'] == NULL){
+
+			return 	sprintf('%03d',INVOICE_NUMBER_MINIMUM);
+
+		}elseif($invoice_info['InvoiceNumber'] > INVOICE_NUMBER_MINIMUM ){
+
+			$InvoiceNumber = $invoice_info['InvoiceNumber'];
+
+			return 	sprintf('%03d',$InvoiceNumber+1);
+
+		}else {
+
+			$InvoiceNumber = $invoice_info['InvoiceNumber'];
+
+			return 	sprintf('%03d',$InvoiceNumber+1);
+
+		}
+
+
+
+	}
+
+	
+
+	public function getPersonRoleList__old(){		
+
+			$this->db->select("companyuser.ID,companyuser.UserID,companyuser.PersonID,companyuser.CompanyID,person_role.CompanyRoleID");
+
+			$this->db->from(TABLE_COMPANY_USER.' AS companyuser');
+
+			$this->db->join(TABLE_PERSON_ROLE.' AS person_role', 'companyuser.PersonID = person_role.PersonID', 'left');
+
+			$CompanywhereSearch = "companyuser.DeletedBy is NULL and companyuser.UserID = '".$this->session->userdata('user_id')."' and companyuser.CompanyID = '".$this->session->userdata('CompanyID')."'" ;
+
+			$this->db->where($CompanywhereSearch);
+
+			$companyUserListquery = $this->db->get();
+
+			$companyUserList =  $companyUserListquery->result_array();
+
+			return $companyUserList;
+
+	}
+
+	
+
+	public function getPersonRoleList(){		
+
+			$this->db->select("companykey.ID,companykey.IssuedTo as  UserID,companykey.PersonID, companykey.CompanyID,companykey.CompanyPersonRole");
+
+			$this->db->from(TABLE_COMPANY_KEY.' AS companykey');
+
+			
+
+			$CompanywhereSearch = "companykey.DeletedBy is NULL and companykey.IssuedTo = '".$this->session->userdata('user_id')."' and companykey.CompanyID = '".$this->session->userdata('CompanyID')."'" ;
+
+			$this->db->where($CompanywhereSearch);
+
+			$companyUserListquery = $this->db->get();
+
+			//echo $this->db->last_query(); die;
+
+			$companyUserList =  $companyUserListquery->result_array();
+
+			return $companyUserList;
+
+	}
+
+	public function getJobLeadNotfication($UserCompanyRoleList = ''){	
+
+
+
+		$this->db->select(" 	jobbase.Name,job.JobPreset,
+
+								(SELECT sum(Amount) FROM ".TABLE_PAYMENT."  WHERE DeletedBy is NULL) As ClientPayment,
+
+								(SELECT count(PersonID) FROM ".TABLE_JOB_ASSIGNMENT."  WHERE JobID = job.ID AND RoleID = '".COMPANY_ROLE_SALEPERSON."') As SalesPersonCount,								jobbase.PaymentSettingsID,jobbase.ContractAmount,jobbase.CreatedAt,								jobbase.FixedLeadCost,jobbase.GrossLeadCostPercentage,jobbase.Permit,
+
+								jobbase.EntityID,jobbase.Name as JobbaseName,job.JobNumber,job.ID as JoBID,								job.JobBaseID,job.CompanyID,job.ClaimNumber,jobbase.SalespersonID,
+
+								job.ManagerID,job.ClientID,job.JobStatus_ID,job.CapDate,
+
+								scenario.JobID as scenarioJobID,scenario.JobBaseID as scenarioJobBaseID,
+
+								person.FirstName,person.LastName,job_note.Note,salesperson.PersonID as salespeopleID,
+
+								CONCAT(job_assign_salesperson.FirstName, ' ', job_assign_salesperson.LastName) AS SalePersonName,
+
+						
+
+
+
+
+
+								CONCAT(manager.FirstName, ' ', manager.LastName) AS ManagerName,
+
+
+
+
+
+                                CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,						
+
+
+
+
+
+								AdjustorPerson.FirstName,AdjustorPerson.LastName,	
+
+
+
+
+
+								AdjustorPerson.ID as AdjustorPersonID,AdjustorPerson.EmailAddress as AdjustorPersonEmailAddress,insurancecompany.Name as InsurancecompanyName,
+
+
+
+
+
+                               CONCAT(AdjustorPerson.FirstName, ' ', AdjustorPerson.LastName) AS AdjustorPersonName,job_status.Name as JobStatusName
+
+
+
+
+
+		",false);
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID', 'inner');
+
+		$this->db->join(TABLE_PERSON.' AS job_assign_salesperson', 'job_assignment.PersonID = job_assign_salesperson.ID  and job_assignment.RoleID = '.COMPANY_ROLE_SALEPERSON.' and job_assignment.JobID = job.ID ', 'inner');	
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+		$this->db->join(TABLE_JOB_STATUS.' AS job_status', 'job_status.ID = job.JobStatus_ID ', 'inner');	
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'job.CompanyID = company.ID', 'inner');
+
+		$this->db->join(TABLE_SALESPERSON.' AS salesperson', 'jobbase.SalespersonID = salesperson.ID', 'left');	
+
+		$this->db->join(TABLE_PERSON.' AS person', 'salesperson.PersonID = person.ID ', 'left');	
+
+		$this->db->join(TABLE_PERSON.' AS manager', 'job.ManagerID = manager.ID ', 'left');
+
+		$this->db->join(TABLE_SCENARIO.' AS scenario', 'scenario.JobID = job.ID  ', 'left');
+
+		$this->db->join(TABLE_INSURANCE_ADJUSTER.' as insuranceadjuster', 'job.InsuranceAdjusterID = insuranceadjuster.ID', 'left');
+
+		$this->db->join(TABLE_INSURANCE_COMPANY.' as insurancecompany', 'insuranceadjuster.InsuranceCompanyID = insurancecompany.ID', 'left');
+
+		$this->db->join(TABLE_PERSON.' as AdjustorPerson', 'insuranceadjuster.PersonID = AdjustorPerson.ID ', 'left');
+
+		$this->db->join(TABLE_JOB_NOTE.' AS job_note', 'job_note.JobID = job.ID and job_note.DeletedBy is NULL  ', 'left');
+
+		$whereSearch = "jobbase.DeletedBy is NULL and  scenario.JobID  is NULL   ";
+
+		$whereSearch.= " and  job.JobStatus_ID = '".JOB_STATUS_LEAD."'";	
+
+		$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			if($this->session->userdata('UserRoleID')==USER_ROLE_PROFESSIONAL_USER) {
+
+				$whereSearch.= " and job.CompanyID = '".$this->session->userdata('UserCompaniesIds')."'";
+
+			}else {
+
+				if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+					$SearhRoleJob =  '';
+
+					$i = 1;
+
+					foreach($UserCompanyRoleList as $roleList){
+
+						if($i!=1){
+
+							$SearhRoleJob.= ' OR ';
+
+						}						
+
+						if($roleList['CompanyRoleID'] == COMPANY_ROLE_OWNER){
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SALEPERSON){
+
+							$SearhRoleJob.= "  ( job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' )";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_MANAGER){
+
+							/*$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )";*/
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  
+
+								(
+
+									(job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )
+
+									OR
+
+									(job_assignment.PersonID IN ((select EmployeeID from manager_relationship Where ManagerID = '".$roleList['PersonID']."' and RoleID = '".COMPANY_ROLE_SALEPERSON."'))
+
+									)
+
+								)
+
+							)";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_INSURANCEADJUSTER){
+
+
+
+
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."' )";
+
+
+
+
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SUBCONTRACTOR){
+
+
+
+
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SUBCONTRACTOR."' )";
+
+
+
+
+
+						}else {
+
+
+
+
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+
+
+
+
+							
+
+
+
+
+
+						}
+
+
+
+
+
+					$i++;	
+
+
+
+
+
+					}
+
+
+
+
+
+					if($SearhRoleJob!=""){
+
+
+
+
+
+						$SearhRoleJob = 'and ( '.$SearhRoleJob.' )';
+
+
+
+
+
+					}
+
+
+
+
+
+					
+
+
+
+
+
+					$whereSearch.=$SearhRoleJob;	
+
+
+
+
+
+					//pr($UserCompanyRoleList);die;
+
+
+
+
+
+				}			
+
+
+
+
+
+			}
+
+
+
+
+
+		}
+
+
+
+
+
+		
+
+
+
+
+
+		$this->db->where($whereSearch);	
+
+
+
+
+
+		if( $order_by != NULL ){
+
+
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+
+
+		}
+
+
+
+
+
+		$this->db->group_by('job.JobNumber'); 
+
+
+
+
+
+		if($num != NULL || $offset != NULL){
+
+
+
+
+
+			$this->db->limit($num, $offset);
+
+
+
+
+
+		}
+
+
+
+
+
+		$query = $this->db->get();
+
+
+
+
+
+		//echo $this->db->last_query(); die;
+
+
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+
+
+			return $query->result_array();
+
+
+
+
+
+		}else{
+
+
+
+
+
+			return false;
+
+
+
+
+
+		}
+
+
+
+
+
+	}
+
+
+
+
+
+	/**
+
+
+
+	* Function Name - getJobbyClientID()
+
+
+
+	* Function Description  -   Get All Jobs By ClientID 
+
+
+
+	*/
+
+
+
+	public function getJobbyClientID($client_id = ''){	
+
+
+
+		$this->db->select("jobbase.ID as JobbaseID,job.ID as JobID ",false);
+
+
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'job.CompanyID = company.ID', 'inner');	
+
+
+
+		$this->db->join(TABLE_SCENARIO.' AS scenario', 'scenario.JobID = job.ID  ', 'left');
+
+
+
+		$whereSearch = "jobbase.DeletedBy is NULL and  scenario.JobID  is NULL   ";	
+
+		$whereSearch.=  " and job.ClientID = '".$client_id."'";	
+
+		$this->db->where($whereSearch);	
+
+		$this->db->group_by('job.ID'); 
+
+		if($num != NULL || $offset != NULL){
+
+			$this->db->limit($num, $offset);
+
+		}
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+
+
+	/**
+
+	* Function Name - getAssignPersonByJobID()
+
+	* Function Description  -   Get Assign Jobs By JobID
+
+	*/
+
+	public function getAssignPersonByJobID($job_id = ''){	
+
+		$this->db->select("job_assignment.PersonID,job_assignment.RoleID,CONCAT(person.FirstName, ' ', person.LastName) AS PersonName,person.EmailAddress as PersonEmail,insurance_adjustor.ID as InsurenceAdjustorID,insurance_company.Name as InsuranceCompanyName,company_role.Name as companyRoleName,insurance_company.EmailAddress as  InsuranceCompanyEmail,insurance_adjustor.ID as InsuranceAdjustorID,",false);
+
+		$this->db->from(TABLE_JOB_ASSIGNMENT.' as job_assignment');	
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.ID = job_assignment.PersonID', 'left');
+
+		$this->db->join(TABLE_COMPANY_ROLE.' AS company_role', 'company_role.ID = job_assignment.RoleID', 'left');
+
+		$this->db->join(TABLE_INSURANCE_ADJUSTER.' AS insurance_adjustor', 'person.ID = insurance_adjustor.PersonID', 'left');
+
+		$this->db->join(TABLE_INSURANCE_COMPANY.' AS insurance_company', 'insurance_adjustor.InsuranceCompanyID = insurance_company.ID', 'left');
+
+		$whereSearch=  "job_assignment.JoBID = '".$job_id."'";	
+
+		$this->db->where($whereSearch);	
+
+
+
+		$this->db->group_by('job_assignment.ID');
+
+		$query = $this->db->get();
+
+		
+
+		if($query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+	/**
+
+
+
+	* Function Name - getAssignPersonByJobID()
+
+
+
+	* Function Description  -   Get Assign Jobs By JobID
+
+
+
+	*/
+
+
+
+
+
+	public function getJobSalesPersonList($job_id = ''){		
+
+
+
+
+
+		$this->db->select("job_assignment.PersonID,job_assignment.RoleID,CONCAT(person.FirstName, ' ', person.LastName) AS PersonName,person.EmailAddress as PersonEmail,phone_number.Number,phone_number.AreaCode,job.JobNumber",false);
+
+
+
+		$this->db->from(TABLE_JOB_ASSIGNMENT.' as job_assignment');
+
+
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.ID = job_assignment.JobID', 'inner');$this->db->join(TABLE_PERSON.' AS person', 'person.ID = job_assignment.PersonID', 'left');
+
+
+
+		$this->db->join(TABLE_PERSON_PHONE.' AS person_phone', 'person.ID = person_phone.PersonID and person_phone.DeletedBy is NULL', 'left');
+
+
+
+		$this->db->join(TABLE_PHONE_NUMBER.' AS phone_number', 'phone_number.ID = person_phone.PhoneID  and phone_number.DeletedBy is NULL', 'left');
+
+
+
+		/*$this->db->join(TABLE_PERSON_ADDRESS.' AS person_address', 'person.ID = person_address.PersonID and person_address.DeletedBy is NULL', 'left');
+
+		$this->db->join(TABLE_ADDRESS.' AS address', 'address.ID = person_address.AddressID  and address.DeletedBy is NULL', 'left');*/
+
+
+
+		$whereSearch=  "job_assignment.JoBID = '".$job_id."' and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."'";
+
+
+
+		$this->db->where($whereSearch);	
+
+
+
+		$this->db->group_by('job_assignment.ID'); 
+
+
+
+		if($num != NULL || $offset != NULL){
+
+
+
+			$this->db->limit($num, $offset);
+
+
+
+		}
+
+
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+	}
+
+
+
+	
+
+
+
+	/**
+
+	* Function Name - jobPaymentList()
+
+	* Function Description  -   job payment list
+
+	*/
+
+	public function jobPaymentList($job_base_entity_id = ''){	
+
+		/* 
+
+			@Developer: Ahan
+
+			@Method: from jobmodel.php
+
+			@Params: 
+
+			@Creation Date: 11/16/2018
+
+			@Description: delete job functionality issue resolve.
+
+		*/
+
+		$this->db->select("
+
+							payment.EntityType,
+
+							jobbase.Name,
+
+							payment.Id as PaymentID,
+
+							payment.JobBaseEntityID,
+
+							payment.ParentID as PayParentID,  payType.Name as payTypeName, payment.ExpenseParentID,
+
+							payment.Date,
+
+							DATE_FORMAT(payment.Date,('".$this->config->item('sitedatedbformat')."')) AS payDate,
+
+							
+
+							payment.Amount,
+
+							payment.CheckNum,
+
+							payment.Note,
+
+							payment.EntityID,
+
+							payment.EntityType,
+
+							vendor.Name as VendorName,							
+
+							CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,
+
+							miscellaneous.Name as miscellaneousName,
+
+							job.JobNumber,
+
+							job.JobPreset,
+
+							CONCAT(clientjob.FirstName, ' ', clientjob.LastName) AS JobClientName,
+
+							clientjob.ID AS JobClientID,
+
+							CONCAT(person.FirstName, ' ', person.LastName) AS PeopleName",false);
+
+
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+
+
+		$this->db->join(TABLE_JOB_BASE.' as jobbase', 'jobbase.EntityID = payment.JobBaseEntityID', 'inner');
+
+		$this->db->join(TABLE_PAYMENT_TYPE.' AS payType', 'payType.ID = payment.PaymentTypeID', 'left');		
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+
+
+		$this->db->join(TABLE_CLIENT.' AS clientjob', 'job.ClientID = clientjob.ID', 'left');
+
+
+
+		$this->db->join(TABLE_PERSON.' AS person', 'payment.EntityID = person.EntityID', 'left');
+
+
+
+		$this->db->join(TABLE_PERSON_ROLE.' AS person_role', 'person_role.PersonID = person.ID', 'left');
+
+
+
+		$this->db->join(TABLE_VENDOR.' AS vendor', 'payment.EntityID = vendor.EntityID', 'left');
+
+
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'payment.EntityID = client.EntityID', 'left');
+
+
+
+		$this->db->join(TABLE_MISCELLANEOUS.' AS miscellaneous', 'payment.EntityID = miscellaneous.EntityID', 'left');
+
+
+
+		$whereSearch = "payment.DeletedBy is NULL and payment.JobBaseEntityID = '".$job_base_entity_id."' ";
+
+
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('payment.Date','desc');
+
+		if( $order_by != NULL ){
+
+
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+
+
+		}
+
+
+
+		$this->db->group_by('payment.ID');
+
+
+
+		if($num != NULL || $offset != NULL)
+
+
+
+		{
+
+
+
+			$this->db->limit($num, $offset);
+
+
+
+		}
+
+
+
+		$query = $this->db->get();
+
+
+
+		//echo $this->db->last_query().'<br><br>'; die;
+
+
+
+		if( $query->num_rows() > 0 ){
+
+
+
+			return $query->result_array();
+
+
+
+		}else{
+
+
+
+			return false;
+
+
+
+		}
+
+
+
+
+
+
+
+		
+
+
+
+	}
+
+
+
+
+
+	/**
+
+	* Function Name - DeleteAssignPersonByJobID()
+
+	* Function Description  -   Delete Assign Person By Job
+
+	*/
+
+	public function DeleteAssignPersonByJobID($job_id = ''){
+
+		if($job_id!="") {
+
+			$this->db->delete(TABLE_JOB_ASSIGNMENT, array('JobID' => $job_id)); 
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - jobsByCompany()
+
+	* Function Description  -   Get All Jobs By Company
+
+	*/
+
+	public function jobsByCompany($UserCompanyRoleList = null){
+
+		$this->db->select("jobbase.Name,job.JobPreset,job.JobNumber,job.ID as JobID",false);
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID and job_assignment.RoleID = '.COMPANY_ROLE_SALEPERSON.'', 'left');
+
+		$whereSearch = "jobbase.DeletedBy is NULL ";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			if($this->session->userdata('UserRoleID')==USER_ROLE_PROFESSIONAL_USER) {
+
+				$whereSearch.= " and job.CompanyID = '".$this->session->userdata('UserCompaniesIds')."'";
+
+			}else {							
+
+				if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+					$SearhRoleJob =  '';
+
+					$i = 1;
+
+					foreach($UserCompanyRoleList as $roleList){
+
+						if($i!=1){
+
+							$SearhRoleJob.= ' OR ';
+
+						}						
+
+						if($roleList['CompanyRoleID'] == COMPANY_ROLE_OWNER){
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SALEPERSON){
+
+							$SearhRoleJob.= "  ( job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' )";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_MANAGER){
+
+							/*$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )";*/
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  
+
+								(
+
+									(job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )
+
+									OR
+
+									(job_assignment.PersonID IN ((select EmployeeID from manager_relationship Where ManagerID = '".$roleList['PersonID']."' and RoleID = '".COMPANY_ROLE_SALEPERSON."'))
+
+									)
+
+								)
+
+							)";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_INSURANCEADJUSTER){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."' )";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SUBCONTRACTOR){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SUBCONTRACTOR."' )";
+
+						}else {
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+						}
+
+					$i++;	
+
+					}
+
+					if($SearhRoleJob!=""){
+
+						$SearhRoleJob = 'and ( '.$SearhRoleJob.' )';
+
+					}
+
+					
+
+					$whereSearch.=$SearhRoleJob;	
+
+					
+
+				}			
+
+			}
+
+
+
+
+
+		}
+
+		$this->db->where($whereSearch);
+
+		if( $order_by != NULL ){
+
+			$this->db->order_by($order_by[0],$order_by[1]);
+
+		}
+
+		$this->db->group_by('job.ID'); 
+
+		if($num != NULL || $offset != NULL){
+
+			$this->db->limit($num, $offset);
+
+		}
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	
+
+	
+
+	/**
+
+	* Function Name - getAssignedLead()
+
+	* Function Description  -   Get Assigned Lead
+
+	*/
+
+	public function getAssignedLead($UserCompanyRoleList = null,$limit = '0',$type = 'assigned',$SortingOrder = 'asc'){
+
+		
+
+			$con = '';
+
+			$conditionLead = " and  job_assignment.JobID = job.ID and   job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' ";
+
+		
+
+		$this->db->select("job.ID as JobID,job.JobBaseID,job.ClientID,job.JobPreset,job.JobNumber,company.Name as CompanyName,  CONCAT(client.FirstName, ' ', client.LastName) AS ClientName,job_assignment.ID as JobAssigmentID,CONCAT(job_assign_salesperson.FirstName, ' ', job_assign_salesperson.LastName) AS SalePersonName,job_assignment.PersonID",false);		
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID ', 'left');
+
+		$this->db->join(TABLE_PERSON.' AS job_assign_salesperson', 'job_assignment.PersonID = job_assign_salesperson.ID   '.$con.'  and job_assignment.RoleID = '.COMPANY_ROLE_SALEPERSON.' and job_assignment.JobID = job.ID and job_assign_salesperson.DeletedBy IS NULL ', 'left');	
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'job.CompanyID = company.ID', 'inner');
+
+		$whereSearch = "jobbase.DeletedBy is NULL ";
+
+		$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			if($this->session->userdata('UserRoleID')==USER_ROLE_PROFESSIONAL_USER) {
+
+					$whereSearch.= " and job.CompanyID = '".$this->session->userdata('UserCompaniesIds')."'";
+
+			}else {
+
+							
+
+				if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+					$SearhRoleJob =  '';
+
+					$i = 1;
+
+					foreach($UserCompanyRoleList as $roleList){
+
+						if($i!=1){
+
+							$SearhRoleJob.= ' OR ';
+
+						}						
+
+						if($roleList['CompanyRoleID'] == COMPANY_ROLE_OWNER){
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SALEPERSON){
+
+							$SearhRoleJob.= "  ( job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' )";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_MANAGER){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  
+
+								(
+
+									(job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )
+
+									OR
+
+									(job_assignment.PersonID IN ((select EmployeeID from manager_relationship Where ManagerID = '".$roleList['PersonID']."' and RoleID = '".COMPANY_ROLE_SALEPERSON."'))
+
+									)
+
+								)
+
+							)";
+
+							/*$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )";*/
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_INSURANCEADJUSTER){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."' )";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SUBCONTRACTOR){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SUBCONTRACTOR."' )";
+
+						}else {
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+							
+
+						}
+
+					$i++;	
+
+					}
+
+					if($SearhRoleJob!=""){
+
+						$SearhRoleJob = 'and ( '.$SearhRoleJob.' )';
+
+					}
+
+					
+
+					$whereSearch.=$SearhRoleJob;	
+
+					//pr($UserCompanyRoleList);die;
+
+				}			
+
+			}
+
+		}
+
+		$whereSearch.= " and  job.JobStatus_ID   = '".JOB_STATUS_LEAD."' ".$conditionLead;
+
+		$this->db->where($whereSearch);	
+
+		$this->db->order_by('job_assign_salesperson.FirstName',$SortingOrder);
+
+		$this->db->group_by('job.ID');
+
+		if($limit!='0' && $limit!='' ){
+
+			$this->db->limit($limit,0);
+
+			
+
+		}
+
+		$query = $this->db->get();
+
+		
+
+			//echo $this->db->last_query()."<BR><BR>";
+
+		
+
+		if( $query->num_rows() > 0 ){
+
+			//pr($query->result_array());die;
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getUnAssignedLead()
+
+	* Function Description  -   Get getUnAssignedLead
+
+	*/
+
+	public function getUnAssignedLead($UserCompanyRoleList = null,$limit = '0',$type = 'assigned',$SortingOrder = 'asc'){		
+
+			
+
+			$conditionLead = " and   job.ID NOT IN 
+
+				(SELECT JobID from job_assignment WHERE RoleID = 1)";
+
+		$this->db->select("job.ID as JobID,job.ClientID,job.JobBaseID,job.JobPreset,job.JobNumber,company.Name as CompanyName,  CONCAT(client.FirstName, ' ', client.LastName) AS ClientName",false);		
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');		
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');	
+
+		$this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'job.ID = job_assignment.JobID ', 'left');		
+
+		$this->db->join(TABLE_CLIENT.' AS client', 'job.ClientID = client.ID', 'inner');
+
+		$this->db->join(TABLE_COMPANY.' AS company', 'job.CompanyID = company.ID', 'inner');
+
+		$whereSearch = "jobbase.DeletedBy is NULL ";
+
+		$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+		
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			if($this->session->userdata('UserRoleID')==USER_ROLE_PROFESSIONAL_USER) {
+
+					$whereSearch.= " and job.CompanyID = '".$this->session->userdata('CompanyID')."'";
+
+			}else {
+
+							
+
+				if(isset($UserCompanyRoleList) && count($UserCompanyRoleList)>0 && is_array($UserCompanyRoleList)){
+
+					$SearhRoleJob =  '';
+
+					$i = 1;
+
+					foreach($UserCompanyRoleList as $roleList){
+
+						if($i!=1){
+
+							$SearhRoleJob.= ' OR ';
+
+						}						
+
+						if($roleList['CompanyRoleID'] == COMPANY_ROLE_OWNER){
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SALEPERSON){
+
+							$SearhRoleJob.= "  ( job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SALEPERSON."' )";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_MANAGER){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  
+
+								(
+
+									(job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )
+
+									OR
+
+									(job_assignment.PersonID IN ((select EmployeeID from manager_relationship Where ManagerID = '".$roleList['PersonID']."' and RoleID = '".COMPANY_ROLE_SALEPERSON."'))
+
+									)
+
+								)
+
+							)";
+
+							/*$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_MANAGER."' )";*/
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_INSURANCEADJUSTER){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and  job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_INSURANCEADJUSTER."' )";
+
+						}elseif($roleList['CompanyRoleID'] == COMPANY_ROLE_SUBCONTRACTOR){
+
+							$SearhRoleJob.= "  (job.CompanyID = '".$roleList['CompanyID']."' and job_assignment.PersonID ='".$roleList['PersonID']."'  and job_assignment.RoleID = '".COMPANY_ROLE_SUBCONTRACTOR."' )";
+
+						}else {
+
+							$SearhRoleJob.= "   (job.CompanyID = '".$roleList['CompanyID']."')";
+
+							
+
+						}
+
+					$i++;	
+
+					}
+
+					if($SearhRoleJob!=""){
+
+						$SearhRoleJob = 'and ( '.$SearhRoleJob.' )';
+
+					}
+
+					
+
+					$whereSearch.=$SearhRoleJob;	
+
+					//pr($UserCompanyRoleList);die;
+
+				}			
+
+			}
+
+		}
+
+		$whereSearch.= " and  job.JobStatus_ID   = '".JOB_STATUS_LEAD."' ".$conditionLead;
+
+		$this->db->where($whereSearch);	
+
+		$this->db->order_by('job.ID',$SortingOrder);
+
+		$this->db->group_by('job.ID');
+
+		if($limit!='0' && $limit!='' ){
+
+			$this->db->limit($limit,0);
+
+			
+
+		}
+
+		$query = $this->db->get();
+
+		
+
+		//echo $this->db->last_query();die;
+
+		if( $query->num_rows() > 0 ){
+
+			//pr($query->result_array());die;
+
+			return $query->result_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	
+
+	/*
+
+	function search for routeJob
+
+	description search jobs according to id
+
+	
+
+	function getJobRouteID(($id=''){
+
+		$this->db->select('')
+
+	}*/
+
+	
+
+	/**
+
+	* Function Name - getPeopleCount()
+
+	* Function Description  -   Get Total People Count according to CompanyID
+
+	*/
+
+	public function getPeopleCount($CompanyID=''){
+
+		$this->db->select("*",FALSE);
+
+		$this->db->from(TABLE_PERSON.' AS person');
+
+		$whereSearch = "person.DeletedBy is NULL";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			$whereSearch.= " and person.CompanyID = '".$CompanyID."'";
+
+		}
+
+		$this->db->where($whereSearch);
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->num_rows();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	/**
+
+	* Function Name - getJobCount()
+
+	* Function Description  -   Get Total Count Job according to CompanyID
+
+	*/
+
+	public function getJobCount($CompanyID=''){
+
+		$this->db->select("*",FALSE);
+
+		$this->db->from(TABLE_JOB_BASE.' as jobbase');
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.JobBaseID = jobbase.ID', 'inner');
+
+		$whereSearch = "jobbase.DeletedBy is NULL";
+
+		if($this->session->userdata('UserRoleID') && $this->session->userdata('adminRoleAccess')!=true ){
+
+			$whereSearch.= " and job.CompanyID = '".$CompanyID."'";
+
+		}
+
+		$this->db->where($whereSearch);
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->num_rows();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getLntLngForJob()
+
+	* Function Description  -   Get Total Count Job according to CompanyID
+
+	*/
+
+	public function getLntLngForJob($id){
+
+	$this->db->select('Lat,Lng');
+
+	$query=$this->db->get_where(TABLE_ADDRESS,array('id'=>$id)); 
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->row_array();
+
+		}else{
+
+			return false;
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getLastClientPayment()
+
+	* Function Description  -  get last added payment from payment 
+
+	*/
+
+	public function getLastClientPayment($id=''){
+
+		$this->db->order_by("ID","desc");
+
+        if($id){
+
+			$this->db->where('ID',$id);
+
+		}else{
+
+			$this->db->limit(1);
+
+		}
+
+		
+
+		$query=$this->db->get('payment');
+
+		if($query->num_rows()>0){
+
+			return $query->row_array();
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getLastMaterialPayment()
+
+	* Function Description  -  get last added payment from payment 
+
+	*/
+
+	public function getLastMaterialPayment($id){ 
+
+		
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,vendor.Name,				payment.Amount,payment.CheckNum,payment.Note,payment.EntityID,payment.AccountID",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_VENDOR.' AS vendor', 'vendor.EntityID = payment.EntityID', 'inner');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category','payment_category.ID = payment.CategoryID', 'left');
+
+		$whereSearch= "payment.DeletedBy is NULL ";
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_VENDOR."'";
+
+		if($id){
+
+			$whereSearch.="and payment.ID=".$id."";
+
+		}
+
+		
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by("payment.ID","desc");
+
+		if($id==''){
+
+			$this->db->limit(1);
+
+		}
+
+		$query = $this->db->get();
+
+		//echo $this->db->last_query();die;
+
+			if( $query->num_rows() > 0 ){
+
+
+
+				return $query->row_array();
+
+
+
+			}else{
+
+
+
+				return false;
+
+
+
+			}
+
+
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getLastContractorPayment()
+
+	* Function Description  -  get last added payment from payment 
+
+	*/
+
+	public function getLastContractorPayment($id = ''){
+
+
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,payment.Amount,
+
+payment.CheckNum,payment.Note,payment.EntityID,person.FirstName,person.LastName,person.IsInstaller,CONCAT(person.FirstName, ' ', person.LastName) AS Name,payment.AccountID",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = payment.EntityID', 'inner');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category','payment_category.ID = payment.CategoryID', 'left');
+
+		$whereSearch= "payment.DeletedBy is NULL ";
+
+
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_SUBCONTRACTOR."' ";
+
+		if($id){
+
+			$whereSearch.="and payment.ID=".$id."";
+
+		}
+
+		
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by("payment.ID","desc");
+
+		if($id==''){
+
+			$this->db->limit(1);
+
+		}
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+
+
+				return $query->row_array();
+
+
+
+			}else{
+
+				return false;
+
+
+
+			}
+
+
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getLastMiscellaneousPayment()
+
+	* Function Description  -  get last added payment from payment 
+
+	*/
+
+	public function getLastMiscellaneousPayment($id = ''){ 
+
+
+
+		$this->db->query('SET FOREIGN_KEY_CHECKS=0');
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,miscellaneous.Name,				payment.Amount,payment.CheckNum,payment.Note,payment.EntityID,payment.AccountID",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_MISCELLANEOUS.' AS miscellaneous ', 'miscellaneous.EntityID = payment.EntityID', 'inner');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		$whereSearch= "payment.DeletedBy is NULL";
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_MISCELLAENOUS."'  ";
+
+		if($id){
+
+			$whereSearch.="and payment.ID=".$id."";
+
+		}
+
+		
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by("payment.ID","desc");
+
+		if($id==''){
+
+			$this->db->limit(1);
+
+		}
+
+		$query = $this->db->get();
+
+			if( $query->num_rows() > 0 ){
+
+				return $query->row_array();
+
+
+
+			}else{
+
+
+
+				return false;
+
+
+
+			}
+
+
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getLastSalesRepPayment()
+
+	* Function Description  -  get last added payment from payment 
+
+	*/
+
+	public function getLastSalesRepPayment($id = ''){ 
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,payment.Amount,
+
+payment.CheckNum,payment.Note,payment.EntityID,person.FirstName,person.LastName,CONCAT(person.FirstName, ' ', person.LastName) AS Name,payment.AccountID",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = payment.EntityID', 'inner');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		$whereSearch.= "payment.DeletedBy is NULL";
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_SALESPERSON."' ";
+
+		if($id){
+
+			$whereSearch.="and payment.ID=".$id."";
+
+		}
+
+		
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by("payment.ID","desc");
+
+		if($id==''){
+
+			$this->db->limit(1);
+
+		}
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->row_array();
+
+		}else{
+
+			return false;
+
+		}
+
+
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getLastManager()
+
+	* Function Description  -  get last added payment from payment 
+
+	*/
+
+	public function getLastManager($id = ''){ 
+
+
+
+		$this->db->select("payment.ID,payment.JobBaseEntityID,payment.Date,payment.Amount,
+
+payment.CheckNum,payment.Note,payment.EntityID,person.FirstName,person.LastName,CONCAT(person.FirstName, ' ', person.LastName) AS Name,payment.AccountID",false);
+
+		$this->db->from(TABLE_PAYMENT.' AS payment');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.EntityID = payment.EntityID', 'inner');
+
+		//$this->db->join(TABLE_PAYMENT_CATEGORY.' AS payment_category ', 'payment_category.ID = payment.CategoryID', 'left');
+
+		$whereSearch= "payment.DeletedBy is NULL ";
+
+		$whereSearch.= " and payment.EntityType = '".PAYMENT_ENTITY_TYPE_MANAGER."' ";
+
+		if($id){
+
+			$whereSearch.="and payment.ID=".$id."";
+
+		}
+
+		
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by("payment.ID","desc");
+
+		if($id==''){
+
+			$this->db->limit(1);
+
+		}
+
+		$query = $this->db->get();
+
+		if( $query->num_rows() > 0 ){
+
+			return $query->row_array();
+
+		}else{
+
+			return false;
+
+		}
+
+
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getjobAssignedPersonList()
+
+	* Function Description - This method is used for getting all assigned person for current job id.
+
+	*/
+
+	function getjobAssignedPersonList($job_id){
+
+		$this->db->select("job_assignment.PersonID,job_assignment.RoleID,CONCAT(person.FirstName, ' ', person.LastName) AS PersonName,person.EmailAddress as PersonEmail,company_role.Name as companyRoleName,job_assignment.ID",false);
+
+		$this->db->from(TABLE_JOB_ASSIGNMENT.' as job_assignment');	
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.ID = job_assignment.JoBID', 'left');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.ID = job_assignment.PersonID', 'left');
+
+		$this->db->join(TABLE_COMPANY_ROLE.' AS company_role', 'company_role.ID = job_assignment.RoleID', 'left');
+
+		$whereSearch=  "job.JobBaseID = '".$job_id."' AND job_assignment.RoleID IN  (".COMPANY_ROLE_SALEPERSON.",".COMPANY_ROLE_MANAGER.",".COMPANY_ROLE_SUBCONTRACTOR.",".COMPANY_ROLE_INSURANCEADJUSTER.")";	
+
+		$this->db->where($whereSearch);
+
+		$query = $this->db->get();
+
+		
+
+		if($query->num_rows() > 0 ){ return $query->result_object(); }
+
+		else{ return false;
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getPeopleList()
+
+	* Function Description - This method is used for getting all people for current company
+
+	*/
+
+	function getPeopleList($JobID=''){
+
+		// $this->db->select("person.ID as PersonID,person.FirstName,person.LastName,person.EmailAddress,person.EntityID,person.CompanyID,person_role.CompanyRoleID",false);
+
+		// $this->db->from(TABLE_PERSON.' AS person');
+
+		// $this->db->join(TABLE_PERSON_ROLE.' AS person_role', 'person_role.PersonID = person.ID and person_role.DeletedBy IS NULL', 'left');
+
+		// $this->db->join(TABLE_COMPANY_ROLE.' AS company_role', 'company_role.ID = person_role.CompanyRoleID', 'left');
+
+		// $this->db->join(TABLE_JOB_ASSIGNMENT.' AS job_assignment', 'person.ID = job_assignment.PersonID', 'left');
+
+		// $whereSearch = "person.DeletedBy is NULL AND person.CompanyID='".$this->session->userdata('CompanyID')."' AND person_role.CompanyRoleID IN(".COMPANY_ROLE_SALEPERSON.",".COMPANY_ROLE_MANAGER.",".COMPANY_ROLE_SUBCONTRACTOR.",".COMPANY_ROLE_INSURANCEADJUSTER.") GROUP BY PersonID";	
+
+		// $this->db->where($whereSearch);
+
+		// $query = $this->db->get();
+
+		$this->db->select("person.ID as PersonID, person.FirstName, person.LastName, person.EmailAddress, person.EntityID, person.CompanyID, person_role.CompanyRoleID", false);
+		$this->db->from(TABLE_PERSON . ' AS person');
+		$this->db->join(TABLE_PERSON_ROLE . ' AS person_role', 'person_role.PersonID = person.ID and person_role.DeletedBy IS NULL', 'left');
+		$this->db->join(TABLE_COMPANY_ROLE . ' AS company_role', 'company_role.ID = person_role.CompanyRoleID', 'left');
+		$this->db->join(TABLE_JOB_ASSIGNMENT . ' AS job_assignment', 'person.ID = job_assignment.PersonID', 'left');
+		$whereSearch = "person.DeletedBy is NULL AND person.CompanyID='" . $this->session->userdata('CompanyID') . "' AND person_role.CompanyRoleID IN(" . COMPANY_ROLE_SALEPERSON . "," . COMPANY_ROLE_MANAGER . "," . COMPANY_ROLE_SUBCONTRACTOR . "," . COMPANY_ROLE_INSURANCEADJUSTER . ")";
+		$this->db->where($whereSearch);
+		// Move the GROUP BY clause to the end
+		$this->db->group_by("PersonID");
+
+		$query = $this->db->get();
+
+		
+		if($query->num_rows() > 0 ){ return $query->result_object(); }else{
+
+			return false;
+		}
+
+	}
+
+	
+
+	
+
+	
+
+	/**
+
+	* Function Name - getAccountInfoWithNameCat()
+
+	* Function Description  -   get account info with name condition
+
+	*/
+
+	function getAccountInfoWithNameCat($value='',$type=''){
+
+		
+
+		if($type=='Name'){
+
+			$query=$this->db->get_where(TABLE_ACCOUNT,array('Name'=>$value,'CompanyID'=>$this->session->userdata('CompanyID')));
+
+		}else{
+
+			$query=$this->db->get_where(TABLE_ACCOUNT,array('Category'=>$value,'CompanyID'=>$this->session->userdata('CompanyID')));
+
+		}
+
+         
+
+
+
+		if($query->num_rows()>0){
+
+
+
+			return $query->row()->Number;
+
+
+
+		} 
+
+	}
+
+	
+
+	
+
+	/**
+
+	* Function Name - saveInvoice()
+
+	* Function Description - This method is used for getting  assigned person for current assigned id
+
+	*/
+
+	
+
+	/*  
+
+		@Developer: Ahan
+
+		@Method: from jobmodel.php
+
+		@Params: 
+
+		@Creation Date: 12/8/2018
+
+		@Description: add condition of estimants
+
+	*/
+
+	function saveInvoice($table, $columns = array(),$where = NULL, $id = NULL, $type = NULL){		
+
+		
+
+		$post=$this->input->post();
+
+		$this->load->model('PaymentModel','PaymentModel');
+
+		//get accounts
+
+		
+
+		//$AccountPayableAccountName=$this->getAccountInfoWithNameCat('Accounts Payable','Name');
+
+        
+
+		$AccountRecievableAccountName = $this->getAccountInfoWithNameCat('Accounts Receivable','Name');
+
+
+
+		$InvoicesAccountName=$this->getAccountInfoWithNameCat('Invoices','Name');
+
+		
+
+		unset($columns['return_amount']);
+
+		//pr($columns);die;
+
+		
+
+		if($type && $type == 'estimant'){
+
+			$columns['InvType'] ='Estiment';
+
+		}else{
+
+			//$columns['Debit'] =$AccountPayableAccountName;
+
+			$columns['Debit'] =$AccountRecievableAccountName;
+
+			$columns['Credit'] = $InvoicesAccountName;
+
+			$columns['InvType'] = 'Invoice';
+
+		}
+
+		
+
+		
+
+		unset($columns['payment_category']);
+
+		/* pr($post);
+
+		pr($columns);die(); */
+
+		if($id) {
+
+			$this->db->where($where, $id);
+
+			$result = $this->db->update($table, $columns);
+
+
+
+		} else{
+
+			$result = $this->db->insert($table, $columns);
+
+			
+
+		}
+
+		//pr($columns);die();
+
+		if($result) {
+
+			if(!$id){
+
+				if($post['paymentSubmitType']=='ClientDeposit'){
+
+					$this->db->where('ID', $this->db->insert_id());
+
+					$this->db->update($table, array('ParentID'=>$this->db->insert_id()));
+
+				}
+
+				//echo $this->db->last_query().'<br><br>';die();
+
+				return $this->db->insert_id();
+
+				
+
+			}else{
+
+				return $id;
+
+			}
+
+
+
+		} else
+
+			return FALSE;
+
+			
+
+	}
+
+		
+
+	/**
+
+	@Developer: Ahan
+
+	@Method: from jobmodel.php
+
+	@Params: 
+
+	@Creation Date: 12/8/2018
+
+	@Description: provide delete function for invoice
+
+	
+
+	* Function Name - deleteInvoice()
+
+	* Function Description - This method is used to delete invoice
+
+	*/
+
+	public function deleteInvoice($table, $invoice_Id, $user_id){
+
+		$data = array(
+
+               'DeletedAt' => date('Y-m-d h:i:s'),
+
+               'DeletedBy' => $user_id,
+
+            );
+
+
+
+		$this->db->where('ID', $invoice_Id);
+
+		return $this->db->update($table, $data); 
+
+			//echo $this->db->last_query().'<br><br>';die();
+
+	}
+
+	
+
+	
+
+	/**
+
+	* Function Name - getSelectedJobAssignment()
+
+	* Function Description - This method is used for getting  assigned person for current assigned id
+
+	*/
+
+	function getSelectedJobAssignment($assignedId){
+
+		$this->db->select("job_assignment.PersonID as crewPeopleDropdown,job_assignment.RoleID as crewAssignmentDropdown,job_assignment.ID as JobCrewID,job_assignment.AddCommission as crewCommissionType,job_assignment.JobID",false);
+
+		$this->db->from(TABLE_JOB_ASSIGNMENT.' as job_assignment');	
+
+		$this->db->join(TABLE_JOB.' AS job', 'job.ID = job_assignment.JoBID', 'left');
+
+		$this->db->join(TABLE_PERSON.' AS person', 'person.ID = job_assignment.PersonID', 'left');
+
+		$this->db->join(TABLE_COMPANY_ROLE.' AS company_role', 'company_role.ID = job_assignment.RoleID', 'left');
+
+		$whereSearch=  "job_assignment.ID = '".$assignedId."' AND job_assignment.RoleID IN  (".COMPANY_ROLE_SALEPERSON.",".COMPANY_ROLE_MANAGER.",".COMPANY_ROLE_SUBCONTRACTOR.",".COMPANY_ROLE_INSURANCEADJUSTER.")";	
+
+		$this->db->where($whereSearch);
+
+		$query = $this->db->get();
+
+		if($query->num_rows() > 0 ){ return $query-> row(); }
+
+		else{ return false;
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getSalesRepPaymentSettings()
+
+	* Function Description - This method is used for gettings payment settings id and payment detail
+
+	*/
+
+	function getSalesRepPaymentSettings($assignId){
+
+		if($assignId){
+
+			$this->db->select("payment_settings.ID as paymentSettingsID,payment_settings.CommissionOnProfit,payment_settings.FlatCommOnProfit,payment_settings.CommissionOnGross,payment_settings.FlatCommOnGross,payment_settings.ManagementFee,payment_settings.FlatManagementFee,payment_settings.OverheadCosts,payment_settings.FlatOverheadCosts,payment_settings.DrawOnClientPayments,payment_settings.FlatDrawOnClientPayments,payment_settings.DrawOnContractAmount,payment_settings.FlatDrawOnContractAmount",false);
+
+			$this->db->from(TABLE_JOB_ASSIGNMENT.' as job_assignment');	
+
+			$this->db->join(TABLE_PAYMENT_SETTINGS.' AS payment_settings', 'payment_settings.ID = job_assignment.PaymentSettingsID', 'left');
+
+			$whereSearch=  "job_assignment.ID = '".$assignId."'";	
+
+			$this->db->where($whereSearch);
+
+			$query = $this->db->get();
+
+			if($query->num_rows() > 0 ){ return $query-> row(); }
+
+		}
+
+	}
+
+	
+
+	/**
+
+	* Function Name - getSalesRepPaymentSettings()
+
+	* Function Description - This method is used for gettings payment settings id and payment detail
+
+	*/
+
+	function getSalesRepPaymentSettingsPerson($personId){
+
+		if($personId){
+
+			$this->db->select("payment_settings.ID as paymentSettingsID,payment_settings.CommissionOnProfit,payment_settings.FlatCommOnProfit,payment_settings.CommissionOnGross,payment_settings.FlatCommOnGross,payment_settings.ManagementFee,payment_settings.FlatManagementFee,payment_settings.OverheadCosts,payment_settings.FlatOverheadCosts,payment_settings.DrawOnClientPayments,payment_settings.FlatDrawOnClientPayments,payment_settings.DrawOnContractAmount,payment_settings.FlatDrawOnContractAmount,",false);
+
+			$this->db->from(TABLE_PERSON.' as person');	
+
+			$this->db->join(TABLE_PAYMENT_SETTINGS.' AS payment_settings', 'payment_settings.ID = person.PaymentSettingsID', 'left');
+
+			$whereSearch=  "person.ID = '".$personId."'";	
+
+			$this->db->where($whereSearch);
+
+			$query = $this->db->get();
+
+			if($query->num_rows() > 0 ){ return $query-> row(); }
+
+		}
+
+	}
+
+	
+
+## End Extend    
+
+
+
+
+
+	/**
+
+	* Function Name - getFinanceJobRecords()
+
+	* Function Description  -   get Finance Job Records
+
+	*/
+
+	function getFinanceJobRecords($searchData, $companyId)
+
+	{
+
+		$this->db->select(" * ");
+
+		$this->db->from(TABLE_JOB.' as job');
+
+		$whereSearch =  "job.CompanyID = '".$companyId."'";
+
+		// $whereSearch = "CONCAT(job.JobPreset, '-', job.JobNumber) like  '%".$searchData."%' ";
+
+		$whereSearch .= "and job.JobNumber like  '%".$searchData."%' ";
+
+		$this->db->where($whereSearch);
+
+		$this->db->order_by('job.JobPreset DESC, job.JobNumber DESC');
+
+		$query = $this->db->get();
+
+		// echo $query->num_rows(); die;
+
+		if ($query->num_rows() > 0 ) {
+
+			return $query->result_array();
+
+		} else {
+
+			return false;
+
+		}
+
+	}
+
+
+
+}
+

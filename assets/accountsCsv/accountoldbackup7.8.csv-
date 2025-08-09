@@ -1,0 +1,53 @@
+Type;Category;Name;CategoryID
+Asset;Cash;Cash;10001
+Asset;Accounts Receivable;Accounts Receivable;10002
+Asset;Inventory;Inventory;10003
+Asset;Undeposited Funds;Undeposited Funds;10004
+Asset;Bank;Roofing;10005
+Asset;Fixed Asset;Real Estate;10007
+Asset;Other;New Computer;10008
+Liability;Accounts Payable;Accounts Payable;20001
+Liability;Accounts Payable;Higginbothams;20002
+Liability;Accounts Payable;Southern Shingles;20003
+Liability;Credit Card;Master Card;20004
+Liability;Credit Card;American Express;20005
+Liability;Long Term Liability;Office Real Estate;20006
+Liability;Long Term Liability;Bank Pymt Dump Tr.;20007
+Liability;Other Current Liab.;Rent;20008
+Liability;Other Current Liab.;Utilities;20009
+Liability;Invoices;Invoices;20010
+Capital;Capital;Owner 1;30001
+Capital;Capital;Owner 2;30002
+Capital;Capital;Owner 3;30003
+Income;Income;Customer Payent;40001
+Income;Income;Other Income;40002
+COGS;COGS;Materials;50001
+COGS;COGS;Sub Payments;50002
+COGS;COGS;Disposal Fees;50003
+COGS;COGS;Permits & Fees;50004
+COGS;COGS;Miscellaneous;50005
+COGS;COGS;Equipment Rental;50006
+Expenses;Expenses;Office Rent;60001
+Expenses;Expenses;Meals/Entertainment;60002
+Expenses;Expenses;Advertising;60003
+Expenses;Expenses;Legal Fees;60004
+Expenses;Expenses;Accounting;60005
+Expenses;Expenses;Repairs/Maintances;60006
+Expenses;Expenses;Fuel;60007
+Expenses;Expenses;Office Equipment;60008
+Expenses;Expenses;Vehicle Leases;60009
+Expenses;Expenses;Materials and Supplies;60010
+Expenses;Expenses;Airfares;60011
+Expenses;Expenses;Lodging;60012
+Expenses;Expenses;Consultant Fees;60013
+Expenses;Expenses;Contract Labor;60014
+Expenses;Expenses;Telephone & Fax;60015
+Expenses;Expenses;Utilities;60016
+Expenses;Expenses;Equipment Rental;60017
+Expenses;Expenses;Wages;60018
+Expenses;Expenses;Computer and Software related;60019
+Expenses;Expenses;Security;60020
+Expenses;Expenses;Disposal Fees;60021
+Expenses;Expenses;Miscellaneous Expenses;60022
+Expenses;Expenses;Bank Fees;60023
+Expenses;Expenses;Permits and Fees;60024

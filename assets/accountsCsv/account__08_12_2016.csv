@@ -1,0 +1,40 @@
+Type;Category;Name;Number
+Asset;Cash;Cash;10001.000001
+Asset;Inventory;Inventory;10003.000001
+Asset;Undeposited Funds;Undeposited Funds;10004.000001
+Asset;Bank;Bank;10005.000001
+Capital;Capital;Owner;30001.000001
+Income;Business Income;Customer Payment;40001.000001
+Income;Other Income;Other Income;40002.000001
+COGS;Materials(COGS);Materials(COGS);50001.000001
+COGS;Contract Labor(COGS);Contract Labor(COGS);50002.000001
+COGS;Disposal Fees(COGS);Disposal Fees(COGS);50003.000001
+COGS;Permits & Fees(COGS);Permits & Fees(COGS);50004.000001
+COGS;Miscellaneous(COGS);Miscellaneous(COGS);50005.000001
+COGS;Equipment Rental(COGS);Equipment Rental(COGS);50006.000001
+COGS;Wages(COGS);Wages(COGS);50007.000001
+Expenses;Rent;Office Rent;60001.000001
+Expenses;Meals & Entertainment;Meals & Entertainment;60002.000001
+Expenses;Advertising;Advertising;60003.000001
+Expenses;Legal Fees;Legal Fees;60004.000001
+Expenses;Accounting;Accounting;60005.000001
+Expenses;Repairs & Maintenances;Repairs & Maintenances;60006.000001
+Expenses;Fuel;Fuel;60007.000001
+Expenses;Office Equipment;Office Equipment;60008.000001
+Expenses;Vehicle Leases;Vehicle Leases;60009.000001
+Expenses;Materials and Supplies;Materials and Supplies;60010.000001
+Expenses;Airfares;Airfares;60011.000001
+Expenses;Lodging;Lodging;60012.000001
+Expenses;Consultant Fees;Consultant Fees;60013.000001
+Expenses;Contract Labor;Contract Labor;60014.000001
+Expenses;Telephone & Fax;Telephone & Fax;60015.000001
+Expenses;Utilities;Utilities;60016.000001
+Expenses;Equipment Rental;Equipment Rental;60017.000001
+Expenses;Wages;Wages;60018.000001
+Expenses;Computer & Software related;Computer & Software related;60019.000001
+Expenses;Security;Security;60020.000001
+Expenses;Disposal Fees;Disposal Fees;60021.000001
+Expenses;Miscellaneous Expenses;Miscellaneous Expenses;60022.000001
+Expenses;Bank Fees;Bank Fees;60023.000001
+Expenses;Permits & Fees;Permits & Fees;60024.000001
+Expenses;Other Expenses;Other Expenses;60025.000001
